@@ -1,4 +1,4 @@
-// Hridal's own Focus and Exercise data (study sessions, to-dos, types of work, workouts), saved to the site
+// Hridal's own Focus and Exercise data (study sessions, to-dos, types of study, workouts, routines), saved to the site
 // so it follows her to any device she signs in on. Only works while she is signed in; nobody else can read it.
 // Each device sends everything it has; the server merges it with what's stored (newest edit of each item wins,
 // deleted items stay deleted) and sends the merged copy back.
@@ -9,7 +9,7 @@ export const prerender = false;
 
 const APPS: Record<string, { lists: string[]; ones: string[] }> = {
   focus: { lists: ['hridal.focus.cats', 'hridal.focus.sessions', 'hridal.focus.todos'], ones: ['hridal.focus.running'] },
-  exercise: { lists: ['hridal.ex.history'], ones: ['hridal.ex.current'] },
+  exercise: { lists: ['hridal.ex.history', 'hridal.ex.routines'], ones: ['hridal.ex.current'] },
 };
 const MAX_BYTES = 900_000;            // stay under the store's 1 MB request limit
 const KEEP_GONE = 400 * 864e5;        // remember deletions for about a year

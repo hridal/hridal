@@ -45,7 +45,28 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         <h3 class="desk-head" id="xt-head">Track your own workout</h3>
         <div class="ex-track" id="ex-track">
           <div class="xt-idle" id="xt-idle">
-            <p class="xt-q">What are you doing today?</p>
+            <!-- saved routines: start one and it fills in last time's weights -->
+            <div class="rt-wrap">
+              <div class="rt-head"><p class="xt-q">Your routines</p><button class="link-btn" type="button" id="rt-new">+ New routine</button></div>
+              <div class="rt-grid" id="rt-grid"></div>
+              <form class="rt-build" id="rt-build" hidden>
+                <p class="rt-build-t" id="rt-build-t">New routine</p>
+                <label class="rf"><span>Name</span><input id="rt-name" maxlength="40" placeholder="e.g. Upper body, Legs, Push day" required /></label>
+                <div class="rf"><span>Which days?</span>
+                  <div class="rt-days" id="rt-days">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d, i) => <button type="button" class="rt-day" data-day={i} aria-pressed="false">{d}</button>)}</div>
+                </div>
+                <div class="rt-ex-head"><span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span></div>
+                <div class="rt-exs" id="rt-exs"></div>
+                <button class="link-btn" type="button" id="rt-addex">+ Add exercise</button>
+                <div class="rt-actions">
+                  <button class="btn solid small" type="submit">Save routine</button>
+                  <button class="btn ghost small" type="button" id="rt-cancel">Cancel</button>
+                  <button class="link-btn rt-del" type="button" id="rt-del" hidden>Delete routine</button>
+                </div>
+                <p class="rt-msg" id="rt-msg" aria-live="polite"></p>
+              </form>
+            </div>
+            <p class="xt-q" id="xt-q-free">What are you doing today?</p>
             <div class="xt-start">
               <button class="btn solid" type="button" data-start="gym">Start a gym workout</button>
               <button class="btn" type="button" data-start="climb">Start a climbing session</button>
@@ -91,7 +112,20 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <div class="xt-foot">
               <button class="btn solid" type="button" id="xt-finish">Finish workout</button>
               <button class="btn ghost" type="button" id="xt-discard">Discard</button>
+              <button class="link-btn xt-saveroutine" type="button" id="xt-saveroutine" hidden>Save as a routine</button>
             </div>
+            <p class="rt-msg" id="xt-rmsg" aria-live="polite"></p>
+          </div>
+
+          <!-- training log: a week at a time -->
+          <div class="xt-log" id="xt-log" hidden>
+            <div class="lg-head">
+              <h4>Training log</h4>
+              <div class="lg-nav"><button type="button" class="lg-arrow" id="lg-prev" aria-label="Previous week">‹</button><span id="lg-range"></span><button type="button" class="lg-arrow" id="lg-next" aria-label="Next week">›</button></div>
+            </div>
+            <div class="lg-week" id="lg-week"></div>
+            <p class="lg-total" id="lg-total"></p>
+            <div class="lg-day" id="lg-day" hidden></div>
           </div>
 
           <div class="xt-history" id="xt-history" hidden>
@@ -212,13 +246,13 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     setInterval(() => { tickLive(); tickTrack(); }, 1000);
 
     // ---------- the tracker ----------
-    const KC = 'hridal.ex.current', KH = 'hridal.ex.history';
-    let cur = ls.get(KC, null), hist = ls.get(KH, []), result = 'sent', rest = 0, restTimer = null;
+    const KC = 'hridal.ex.current', KH = 'hridal.ex.history', KR = 'hridal.ex.routines';
+    let cur = ls.get(KC, null), hist = ls.get(KH, []), routines = ls.get(KR, []), result = 'sent', rest = 0, restTimer = null;
     // While Hridal is signed in, her workouts (finished and in progress) are also saved to the site.
     vault = window.hridalVault && window.hridalVault('exercise', {
-      lists: { [KH]: (a, b) => (b.startedAt || 0) - (a.startedAt || 0) },
+      lists: { [KH]: (a, b) => (b.startedAt || 0) - (a.startedAt || 0), [KR]: (a, b) => (a.created || 0) - (b.created || 0) },
       ones: [KC],
-      apply() { cur = ls.get(KC, null); hist = ls.get(KH, []); paintTrack(); },
+      apply() { cur = ls.get(KC, null); hist = ls.get(KH, []); routines = ls.get(KR, []); paintTrack(); },
       onState: (s) => { const el = document.getElementById('vault-note'); if (!el) return; el.dataset.s = s;
       el.textContent = s === 'saving' ? 'Saving to your account…' : s === 'saved' ? 'Saved to your account, so it’s on every device you sign in on.' : s === 'error' ? 'Couldn’t reach your account just now. It’s safe on this device and will try again.' : ''; },
     });
@@ -284,6 +318,9 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('xt-history').hidden = !hist.length;
       $('xt-hist').innerHTML = hist.slice(0, 8).map((w, i) => `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${ago(w.endedAt)}</time><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button></li>`).join('');
       $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { hist.splice(+b.dataset.del, 1); ls.set(KH, hist); paintTrack(); });
+      paintRoutines(); paintLog();
+      $('xt-saveroutine').hidden = !cur || cur.type !== 'gym';
+      if (cur) $('xt-saveroutine').textContent = cur.routineId && routines.some(r => r.id === cur.routineId) ? 'Update this routine' : 'Save as a routine';
       if (!cur) { $('xt-rest').hidden = true; liveNote(); return; }
       $('xt-name').value = cur.title; $('xt-gym').hidden = cur.type !== 'gym'; $('xt-climb').hidden = cur.type !== 'climb';
       if (cur.type === 'gym') paintExercises(); else paintClimbs();
@@ -337,13 +374,133 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       cur.exercises = cur.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
       cur.endedAt = Date.now();
       const done = cur; hist.unshift(done); hist = hist.slice(0, 200); ls.set(KH, hist); cur = null; ls.set(KC, null);
-      clearInterval(restTimer); paintTrack();
+      clearInterval(restTimer); weekOff = 0; openDay = today(); paintTrack();
       if (host()) await call({ action: 'finish', workout: done }, true);
     };
     $('xt-discard').onclick = async () => {
       const b = $('xt-discard'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Discard'; }, 2500); return; }
       cur = null; ls.set(KC, null); clearInterval(restTimer); paintTrack(); if (host()) await call({ action: 'cancel' }, true);
     };
+
+
+    // ---------- routines: save a workout plan once, start it each week ----------
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+    const today = () => (new Date().getDay() + 6) % 7;   // 0 = Monday
+    const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const daysText = d => !d || !d.length ? 'Any day' : d.length === 7 ? 'Every day' : d.slice().sort().map(i => DAYS_LONG[i]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const runsOf = r => hist.filter(w => w.routineId === r.id || (!w.routineId && w.type === 'gym' && w.title === r.name));
+    const sparkline = vals => { if (vals.length < 2) return ''; const max = Math.max(...vals), min = Math.min(...vals), span = max - min || 1;
+      const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 60).toFixed(1)},${(18 - (v - min) / span * 16).toFixed(1)}`).join(' ');
+      return `<svg class="rt-spark" viewBox="-2 -2 64 22" aria-hidden="true"><polyline points="${pts}"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="2"/></svg>`; };
+    function paintRoutines() {
+      const t = today(), list = routines.slice().sort((a, b) => ((b.days || []).includes(t) - (a.days || []).includes(t)));
+      $('rt-grid').innerHTML = list.length ? list.map(r => {
+        const runs = runsOf(r), last = runs[0], vols = runs.slice(0, 8).reverse().map(w => sum(w).vol);
+        const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
+        const isToday = (r.days || []).includes(t);
+        return `<article class="rt-card${isToday ? ' today' : ''}">
+          <div class="rt-top"><b>${esc(r.name)}</b>${isToday ? '<span class="rt-badge">Today</span>' : `<span class="rt-when">${daysText(r.days)}</span>`}</div>
+          <p class="rt-list">${r.exercises.map(x => esc(x.name.replace(/ \((seconds|minutes)\)/i, ''))).join(', ')}</p>
+          <div class="rt-stats">${last ? `<span>Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)}` : ''}${change !== null && change !== 0 ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}</span>${sparkline(vols)}` : '<span>Not done yet</span>'}</div>
+          <div class="rt-btns"><button class="btn solid small" type="button" data-go="${r.id}">Start</button><button class="link-btn" type="button" data-edit="${r.id}">Edit</button></div>
+        </article>`; }).join('') : '<p class="rt-empty">Save the workouts you do every week, like Upper body or Legs, and start them in one tap. Each time, it fills in what you lifted last time.</p>';
+      $('rt-grid').querySelectorAll('[data-go]').forEach(b => b.onclick = () => startRoutine(routines.find(r => r.id === b.dataset.go)));
+      $('rt-grid').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBuilder(routines.find(r => r.id === b.dataset.edit)));
+      $('xt-q-free').textContent = routines.length ? 'Or start from scratch' : 'What are you doing today?';
+    }
+    function startRoutine(r) {
+      if (!r || cur) return;
+      start('gym');
+      cur.title = r.name; cur.routineId = r.id;
+      // each exercise starts with last time's weights and reps, or the routine's own numbers the first time
+      cur.exercises = r.exercises.map(x => { const last = lastTime(x.name), n = Math.max(1, Math.min(20, x.sets || 3));
+        return { name: x.name, sets: Array.from({ length: n }, (_, i) => { const l = last && (last[i] || last[last.length - 1]); return { reps: l ? l.reps : x.reps || 0, kg: l ? l.kg : x.kg || 0, done: false }; }) }; });
+      save(); paintTrack(); scrollTo({ top: $('ex-track').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });
+    }
+
+    // the builder
+    let editing = null, buildDays = [];
+    function exRow(x = { name: '', sets: 3, reps: 10, kg: 0 }) {
+      return `<div class="rt-ex"><input class="rx-name" list="ex-library" value="${esc(x.name)}" placeholder="Exercise" maxlength="50" aria-label="Exercise" />
+        <input class="rx-n" type="number" inputmode="numeric" min="1" max="20" value="${x.sets || 3}" aria-label="Sets" />
+        <input class="rx-n" type="number" inputmode="numeric" min="0" max="1000" value="${x.reps || ''}" placeholder="10" aria-label="Reps" />
+        <input class="rx-n" type="number" inputmode="decimal" min="0" step="0.5" max="1000" value="${x.kg || ''}" placeholder="–" aria-label="Starting weight in kg" />
+        <button class="x" type="button" aria-label="Remove">×</button></div>`;
+    }
+    function wireRows() { $('rt-exs').querySelectorAll('.rt-ex .x').forEach(b => b.onclick = () => { b.closest('.rt-ex').remove(); if (!$('rt-exs').children.length) $('rt-exs').insertAdjacentHTML('beforeend', exRow()); wireRows(); }); }
+    function openBuilder(r) {
+      editing = r || null; buildDays = r ? [...(r.days || [])] : [];
+      $('rt-build-t').textContent = r ? 'Edit routine' : 'New routine';
+      $('rt-name').value = r ? r.name : '';
+      $('rt-exs').innerHTML = (r ? r.exercises : [{ name: '', sets: 3, reps: 10 }, { name: '', sets: 3, reps: 10 }]).map(exRow).join(''); wireRows();
+      paintDays(); $('rt-del').hidden = !r; delete $('rt-del').dataset.sure; $('rt-del').textContent = 'Delete routine'; $('rt-msg').textContent = '';
+      $('rt-build').hidden = false; $('rt-grid').hidden = true; $('rt-new').hidden = true; $('rt-name').focus();
+    }
+    function closeBuilder() { $('rt-build').hidden = true; $('rt-grid').hidden = false; $('rt-new').hidden = false; editing = null; }
+    function paintDays() { document.querySelectorAll('#rt-days .rt-day').forEach(b => { const on = buildDays.includes(+b.dataset.day); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+    document.querySelectorAll('#rt-days .rt-day').forEach(b => b.onclick = () => { const d = +b.dataset.day; buildDays = buildDays.includes(d) ? buildDays.filter(x => x !== d) : [...buildDays, d]; paintDays(); });
+    $('rt-new').onclick = () => openBuilder(null);
+    $('rt-cancel').onclick = closeBuilder;
+    $('rt-addex').onclick = () => { $('rt-exs').insertAdjacentHTML('beforeend', exRow()); wireRows(); const ins = $('rt-exs').querySelectorAll('.rx-name'); ins[ins.length - 1].focus(); };
+    $('rt-build').onsubmit = e => {
+      e.preventDefault();
+      const name = $('rt-name').value.trim().slice(0, 40);
+      const exercises = [...$('rt-exs').querySelectorAll('.rt-ex')].map(row => { const [n, se, re, k] = row.querySelectorAll('input');
+        return { name: n.value.trim().slice(0, 50), sets: Math.max(1, Math.min(20, +se.value || 3)), reps: Math.max(0, Math.min(1000, +re.value || 0)), kg: Math.max(0, Math.min(1000, +k.value || 0)) }; }).filter(x => x.name);
+      if (!name) { $('rt-msg').textContent = 'Give it a name first.'; $('rt-name').focus(); return; }
+      if (!exercises.length) { $('rt-msg').textContent = 'Add at least one exercise.'; return; }
+      if (editing) Object.assign(editing, { name, days: buildDays.slice().sort(), exercises });
+      else routines.push({ id: newId(), created: Date.now(), name, days: buildDays.slice().sort(), exercises });
+      ls.set(KR, routines); closeBuilder(); paintRoutines();
+    };
+    $('rt-del').onclick = () => { const b = $('rt-del'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
+      routines = routines.filter(r => r !== editing); ls.set(KR, routines); closeBuilder(); paintRoutines(); };
+    // turn the workout you're doing into a routine, or update the routine it came from
+    $('xt-saveroutine').onclick = () => {
+      if (!cur || cur.type !== 'gym' || !cur.exercises.length) { $('xt-rmsg').textContent = 'Add an exercise first.'; return; }
+      const exercises = cur.exercises.map(e => { const first = e.sets.find(s => s.done) || e.sets[0] || {}; return { name: e.name, sets: e.sets.length || 3, reps: first.reps || 0, kg: first.kg || 0 }; });
+      let r = cur.routineId && routines.find(x => x.id === cur.routineId);
+      if (r) { r.exercises = exercises; r.name = cur.title || r.name; $('xt-rmsg').textContent = `Updated “${r.name}”.`; }
+      else { r = { id: newId(), created: Date.now(), name: (cur.title || 'My routine').slice(0, 40), days: [today()], exercises }; routines.push(r); cur.routineId = r.id; save(); $('xt-rmsg').textContent = `Saved as “${r.name}”. It’ll be under Your routines next time.`; }
+      ls.set(KR, routines); paintTrack(); clearTimeout(paintRoutines.t); paintRoutines.t = setTimeout(() => $('xt-rmsg').textContent = '', 4000);
+    };
+
+    // ---------- training log: what you did on which day, a week at a time ----------
+    let weekOff = 0, openDay = null;
+    const weekStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today() + off * 7); return d; };
+    const fmt = (d, o) => d.toLocaleDateString('en-GB', o);
+    function paintLog() {
+      $('xt-log').hidden = !hist.length; if (!hist.length) return;
+      const ws = weekStart(weekOff), we = new Date(ws); we.setDate(ws.getDate() + 7);
+      const inWeek = hist.filter(w => { const t = w.endedAt || w.startedAt; return t >= ws.getTime() && t < we.getTime(); });
+      const last = new Date(we.getTime() - 1);
+      $('lg-range').textContent = weekOff === 0 ? 'This week' : weekOff === -1 ? 'Last week' : `${fmt(ws, { day: 'numeric', month: 'short' })} – ${fmt(last, { day: 'numeric', month: 'short' })}`;
+      $('lg-next').disabled = weekOff >= 0;
+      const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(ws); d.setDate(ws.getDate() + i); return { d, ws: inWeek.filter(w => new Date(w.endedAt || w.startedAt).toDateString() === d.toDateString()).sort((a, b) => a.startedAt - b.startedAt) }; });
+      const now = new Date().toDateString();
+      $('lg-week').innerHTML = days.map((x, i) => { const vol = x.ws.reduce((a, w) => a + (w.type === 'gym' ? sum(w).vol : 0), 0);
+        return `<button type="button" class="lg-cell${x.ws.length ? ' has' : ''}${x.d.toDateString() === now ? ' now' : ''}${openDay === i ? ' open' : ''}" data-day="${i}" ${x.ws.length ? '' : 'disabled'} aria-label="${fmt(x.d, { weekday: 'long', day: 'numeric', month: 'long' })}${x.ws.length ? ': ' + x.ws.map(w => w.title).join(', ') : ', rest day'}">
+          <span class="lg-dow">${DAYS[i]}</span><span class="lg-date">${x.d.getDate()}</span>
+          ${x.ws.map(w => `<span class="lg-pill ${w.type}">${esc(w.title.length > 14 ? w.title.slice(0, 13) + '…' : w.title)}</span>`).join('')}
+          ${vol ? `<span class="lg-vol">${Math.round(vol).toLocaleString('en-GB')} kg</span>` : ''}</button>`; }).join('');
+      const gym = inWeek.filter(w => w.type === 'gym'), climbs = inWeek.filter(w => w.type === 'climb');
+      const vol = gym.reduce((a, w) => a + sum(w).vol, 0), sets = gym.reduce((a, w) => a + sum(w).sets, 0), mins = inWeek.reduce((a, w) => a + (w.endedAt - w.startedAt) / 60000, 0);
+      const prevWs = weekStart(weekOff - 1), prevVol = hist.filter(w => w.type === 'gym' && (w.endedAt || w.startedAt) >= prevWs.getTime() && (w.endedAt || w.startedAt) < ws.getTime()).reduce((a, w) => a + sum(w).vol, 0);
+      const bits = [];
+      if (inWeek.length) bits.push(`${inWeek.length} workout${inWeek.length === 1 ? '' : 's'}`);
+      if (vol) bits.push(`${kg(vol)} lifted${prevVol ? ` (${vol >= prevVol ? '▲' : '▼'} ${Math.abs(Math.round((vol / prevVol - 1) * 100))}% on the week before)` : ''}`);
+      if (sets) bits.push(`${sets} sets`);
+      if (climbs.length) { const top = climbs.reduce((a, w) => Math.max(a, GR.indexOf(sum(w).top)), -1); bits.push(`${climbs.length} bouldering session${climbs.length === 1 ? '' : 's'}${top >= 0 ? `, top grade ${GR[top]}` : ''}`); }
+      if (mins) bits.push(dur(mins * 60000) + ' in total');
+      $('lg-total').textContent = bits.length ? bits.join(' · ') : 'Nothing logged this week.';
+      $('lg-week').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { openDay = openDay === +b.dataset.day ? null : +b.dataset.day; paintLog(); });
+      const sel = openDay !== null ? days[openDay] : null;
+      $('lg-day').hidden = !sel || !sel.ws.length;
+      if (sel && sel.ws.length) $('lg-day').innerHTML = `<p class="lg-day-t">${fmt(sel.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>` + sel.ws.map(w => { const s = sum(w);
+        return `<div class="lg-w"><div class="lg-w-top"><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="lg-w-meta">${new Date(w.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, ${dur(w.endedAt - w.startedAt)}${s.vol ? `, ${kg(s.vol)}` : ''}</span></div>${bodyHTML(w)}</div>`; }).join('');
+    }
+    $('lg-prev').onclick = () => { weekOff--; openDay = null; paintLog(); };
+    $('lg-next').onclick = () => { if (weekOff < 0) { weekOff++; openDay = null; paintLog(); } };
 
     // ---------- Hridal signs in (same password as the study room) ----------
     function hostUI() { const on = !!key; $('xh-open').hidden = on; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
