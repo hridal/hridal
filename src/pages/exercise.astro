@@ -45,6 +45,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         <!-- Tracker: a visitor's own, or Hridal's (shown live) once she signs in -->
         <h3 class="desk-head" id="xt-head">Track your own workout</h3>
         <div class="ex-track" id="ex-track">
+          <div class="xt-done" id="xt-done" hidden role="status" aria-live="polite"></div>
           <div class="xt-idle" id="xt-idle">
             <!-- saved routines: start one and it fills in last time's weights -->
             <!-- routines: Hridal's (saved on the site, editable when she's signed in) and a visitor's own -->
@@ -342,13 +343,16 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
 
     function paintTrack() {
       $('xt-idle').hidden = !!cur; $('xt-active').hidden = !cur;
-      $('xt-history').hidden = !hist.length;
+      $('xt-history').hidden = false;
       // every finished workout is kept; tap one to see exactly what you did
       const shown = histAll ? hist : hist.slice(0, 8);
+      if (!hist.length) { $('xt-hist').innerHTML = '<li class="xh-empty">Finished workouts are saved here. Tap one to see every set you did.</li>'; $('xh-all').hidden = true; }
+      else {
       $('xt-hist').innerHTML = shown.map((w, i) => `<li class="${openW === w.id ? 'open' : ''}"><button type="button" class="xr-open" data-openw="${esc(w.id)}" aria-expanded="${openW === w.id}"><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${new Date(w.endedAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</time></button><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button>${openW === w.id ? `<div class="xr-body">${bodyHTML(w)}</div>` : ''}</li>`).join('');
       $('xh-all').hidden = hist.length <= 8; $('xh-all').textContent = histAll ? 'Show fewer' : `Show all ${hist.length} workouts`;
       $('xt-hist').querySelectorAll('[data-openw]').forEach(b => b.onclick = () => { openW = openW === b.dataset.openw ? null : b.dataset.openw; paintTrack(); });
       $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const w = shown[+b.dataset.del]; hist.splice(hist.indexOf(w), 1); ls.set(KH, hist); paintTrack(); });
+      }
       paintProgress();
       paintRoutines(); paintLog();
       $('xt-saveroutine').hidden = !cur || cur.type !== 'gym';
@@ -376,8 +380,17 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <button class="tick" type="button" data-tick="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j + 1} done">✓</button>${s.pb ? '<span class="xe-pb" title="New personal best">🏆 PB</span>' : ''}</div>`).join('')}</div>
           <button class="link-btn xe-addset" type="button" data-addset="${i}">+ Add set</button></div>`; }).join('');
       const box = $('xt-exercises');
-      box.querySelectorAll('input[data-f]').forEach(inp => inp.oninput = () => { const e = cur.exercises[+inp.closest('[data-e]').dataset.e]; e.sets[+inp.dataset.s][inp.dataset.f] = Math.max(0, +inp.value || 0); save(); });
-      box.querySelectorAll('[data-tick]').forEach(b => b.onclick = () => { const e = cur.exercises[+b.closest('[data-e]').dataset.e], s = e.sets[+b.dataset.tick]; s.done = !s.done; const fresh = save(); paintExercises(); celebrate(fresh); if (s.done) startRest(e.plan ? e.plan.rest : 90); });
+      box.querySelectorAll('input[data-f]').forEach(inp => inp.oninput = () => {
+        const e = cur.exercises[+inp.closest('[data-e]').dataset.e], j = +inp.dataset.s, f = inp.dataset.f, old = e.sets[j][f], v = Math.max(0, +inp.value || 0);
+        e.sets[j][f] = v;
+        // later sets that still had the same number follow along
+        for (let k = j + 1; k < e.sets.length; k++) { const t = e.sets[k]; if (t.done || t[f] !== old) break; t[f] = v;
+          const o = box.querySelector(`[data-e="${inp.closest('[data-e]').dataset.e}"] input[data-f="${f}"][data-s="${k}"]`); if (o) o.value = v || ''; }
+        save(); });
+      box.querySelectorAll('[data-tick]').forEach(b => b.onclick = () => { const e = cur.exercises[+b.closest('[data-e]').dataset.e], s = e.sets[+b.dataset.tick]; s.done = !s.done;
+        // autofill: once a set is done, the sets after it start from the same weight and reps
+        if (s.done) e.sets.slice(+b.dataset.tick + 1).forEach(t => { if (!t.done) { t.kg = s.kg; t.reps = s.reps; } });
+        const fresh = save(); paintExercises(); celebrate(fresh); if (s.done) startRest(e.plan ? e.plan.rest : 90); });
       box.querySelectorAll('[data-addset]').forEach(b => b.onclick = () => { const e = cur.exercises[+b.dataset.addset], prev = e.sets[e.sets.length - 1]; e.sets.push(prev ? { reps: prev.reps, kg: prev.kg, done: false } : { reps: 0, kg: 0, done: false }); save(); paintExercises(); });
       box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { cur.exercises.splice(+b.dataset.rm, 1); save(); paintExercises(); });
     }
@@ -410,7 +423,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       cur.exercises = cur.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
       cur.endedAt = Date.now();
       const done = cur; hist.unshift(done); hist = hist.slice(0, 200); ls.set(KH, hist); cur = null; ls.set(KC, null);
-      clearInterval(restTimer); weekOff = 0; openDay = today(); paintTrack();
+      clearInterval(restTimer); weekOff = 0; openDay = today(); paintTrack(); showSummary(done);
       if (host()) await call({ action: 'finish', workout: done }, true);
     };
     $('xt-discard').onclick = async () => {
@@ -647,6 +660,64 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       paintTrack(); clearTimeout(paintRoutines.t); paintRoutines.t = setTimeout(() => $('xt-rmsg').textContent = '', 4000);
     };
 
+    // ---------- summary when you finish ----------
+    // Total weight lifted, and something that weighs about the same.
+    const WEIGHS = [
+      [1, 'a pineapple', 'pineapples', '🍍'], [7, 'a bowling ball', 'bowling balls', '🎳'], [30, 'a golden retriever', 'golden retrievers', '🐕'],
+      [100, 'a giant panda', 'giant pandas', '🐼'], [270, 'a grand piano', 'grand pianos', '🎹'], [450, 'a polar bear', 'polar bears', '🐻‍❄️'],
+      [700, 'a dairy cow', 'dairy cows', '🐄'], [1300, 'a car', 'cars', '🚗'], [3000, 'a hippo', 'hippos', '🦛'],
+      [6000, 'an African elephant', 'African elephants', '🐘'], [12000, 'a double-decker bus', 'double-decker buses', '🚌'], [30000, 'a humpback whale', 'humpback whales', '🐋'],
+    ];
+    // Height climbed (about 4 m a boulder), and something about as tall.
+    const TALL = [[4.4, 'a double-decker bus', 'double-decker buses', '🚌'], [5.5, 'a giraffe', 'giraffes', '🦒'], [10, 'a house', 'houses', '🏠'], [96, 'Big Ben', 'Big Bens', '🕰️']];
+    const half = n => { const r = Math.round(n * 2) / 2; return n >= 10 ? String(Math.round(n)) : String(Math.floor(r)) + (r % 1 ? '½' : ''); };
+    function likeA(list, amount) {
+      const pick = list.filter(t => t[0] <= amount).pop(); if (!pick) return null;
+      const n = amount / pick[0];
+      return { emoji: pick[3], words: n < 1.25 ? pick[1] : `${half(n).replace(/^0/, '')} ${pick[2]}` };
+    }
+    function showSummary(w) {
+      const s = sum(w), mins = Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000)), el = $('xt-done');
+      let big = '', like = '', stats = [];
+      if (w.type === 'climb') {
+        const metres = s.done * 4, t = likeA(TALL, metres);
+        big = `${s.done} climb${s.done === 1 ? '' : 's'} sent`;
+        like = t ? `<span class="xd-emoji">${t.emoji}</span> That’s about ${metres} metres of wall, as tall as ${t.words}.` : '';
+        stats = [['Time', dur(w.endedAt - w.startedAt)], ['Top grade', s.top || 'None yet'], ['Flashed', s.flashes]];
+      } else if (s.vol > 0) {
+        const t = likeA(WEIGHS, s.vol);
+        big = kg(s.vol) + ' lifted';
+        like = t ? `<span class="xd-emoji">${t.emoji}</span> That’s like lifting ${t.words}.` : '';
+        stats = [['Time', dur(w.endedAt - w.startedAt)], ['Exercises', w.exercises.length], ['Sets', s.sets]];
+      } else {
+        let reps = 0, secs = 0; w.exercises.forEach(e => e.sets.forEach(x => { if (!x.done) return; if (unit(e.name) === 's') secs += x.reps; else if (unit(e.name) === 'reps') reps += x.reps; }));
+        big = `${s.sets} sets done`;
+        like = reps || secs ? `<span class="xd-emoji">💪</span> ${reps ? `${reps} reps` : ''}${reps && secs ? ' and ' : ''}${secs ? `${secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : secs + ' seconds'} of holds` : ''}.` : '';
+        stats = [['Time', dur(w.endedAt - w.startedAt)], ['Exercises', w.exercises.length], ['Sets', s.sets]];
+      }
+      if (s.pbs) stats.push(['New bests', s.pbs]);
+      // compared with the last time you did the same routine
+      const prev = w.routineId && hist.find(x => x !== w && x.routineId === w.routineId);
+      let vs = '';
+      if (prev && w.type === 'gym' && sum(prev).vol && s.vol) { const d = Math.round((s.vol / sum(prev).vol - 1) * 100);
+        vs = d > 0 ? `${d}% more than last time you did ${esc(w.title)}.` : d < 0 ? `${-d}% less than last time you did ${esc(w.title)}. Some days are like that.` : `The same as last time you did ${esc(w.title)}.`; }
+      const pbs = w.type === 'gym' ? w.exercises.flatMap(e => e.sets.filter(x => x.pb).map(x => `${esc(e.name.replace(/ \((seconds|minutes)\)/i, ''))}, ${unit(e.name) === 'reps' ? (x.kg ? `${x.kg} kg × ${x.reps}` : `${x.reps} reps`) : `${x.reps}${unit(e.name) === 's' ? ' seconds' : ' minutes'}`}`)) : [];
+      el.innerHTML = `<div class="xd-card${w.type === 'climb' ? ' climb' : ''}">
+        <button class="x xd-close" type="button" aria-label="Close">×</button>
+        <h4 class="xd-h">${w.type === 'climb' ? 'Session done' : 'Workout done'}, ${esc(w.title)}</h4>
+        <p class="xd-big">${big}</p>
+        ${like ? `<p class="xd-like">${like}</p>` : ''}
+        <div class="xd-stats">${stats.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+        ${vs ? `<p class="xd-vs">${vs}</p>` : ''}
+        ${pbs.length ? `<ul class="xd-pbs">${pbs.map(p => `<li>🏆 ${p}</li>`).join('')}</ul>` : ''}
+        <div class="rt-btns"><button class="btn small xd-prog" type="button">See your progress</button></div>
+      </div>`;
+      el.hidden = false;
+      el.querySelector('.xd-close').onclick = () => { el.hidden = true; };
+      el.querySelector('.xd-prog').onclick = () => { el.hidden = true; const g = w.exercises[0]; if (g) { pgEx = g.name; paintProgress(); } $('xt-prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     // ---------- progress: one exercise over time ----------
     let histAll = false, openW = null, pgEx = ls.get('hridal.ex.pg', ''), pgMetric = 'top';
     $('xh-all').onclick = () => { histAll = !histAll; paintTrack(); };
@@ -663,7 +734,9 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       // exercises you've done, most often first
       const count = {}; hist.forEach(w => (w.exercises || []).forEach(e => { if (e.sets.some(s => s.done)) count[e.name] = (count[e.name] || 0) + 1; }));
       const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
-      $('xt-prog').hidden = !names.length; if (!names.length) return;
+      $('xt-prog').hidden = false;
+      const empty = !names.length; ['pg-ex', 'pg-metric', 'pg-stats'].forEach(id => $(id).hidden = empty); document.querySelector('.pg-more').hidden = empty;
+      if (empty) { $('pg-chart').innerHTML = '<p class="pg-empty">Finish a workout and each exercise gets its own chart here, showing how your weights go up over time.</p>'; return; }
       if (!names.includes(pgEx)) pgEx = names[0];
       $('pg-ex').innerHTML = names.map(n => `<option value="${esc(n)}"${n === pgEx ? ' selected' : ''}>${esc(n.replace(/ \((seconds|minutes)\)/i, ''))} (${count[n]})</option>`).join('');
       const u = unit(pgEx), ss = sessionsOf(pgEx), weighted = u === 'reps' && ss.some(x => x.top.kg > 0);
@@ -708,7 +781,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     const weekStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today() + off * 7); return d; };
     const fmt = (d, o) => d.toLocaleDateString('en-GB', o);
     function paintLog() {
-      $('xt-log').hidden = !hist.length; if (!hist.length) return;
+      $('xt-log').hidden = false;
       const ws = weekStart(weekOff), we = new Date(ws); we.setDate(ws.getDate() + 7);
       const inWeek = hist.filter(w => { const t = w.endedAt || w.startedAt; return t >= ws.getTime() && t < we.getTime(); });
       const last = new Date(we.getTime() - 1);
