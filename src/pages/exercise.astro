@@ -442,7 +442,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     const nums = r => (String(r).match(/\d+/g) || ['0']).map(Number);
     const topOf = r => { const n = nums(r); return n[n.length - 1]; }, bottomOf = r => nums(r)[0];
     const restWords = s => s <= 90 ? `${s} seconds` : `${(Math.round(s / 30) / 2).toString().replace('.5', '½')} minutes`;
-    const minutesOf = r => { let t = 0; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (r.bodyweight ? 30 : 40)))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
+    const minutesOf = r => { let t = 0; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (r.bodyweight ? 30 : 40)) + (r.bodyweight ? 0 : 90))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
     // older simple routines (a list of exercises) become the same shape as Hridal's
     function upgrade(r) {
       if (r.blocks) return { warmup: [], focus: '', days: [], ...r };
