@@ -7,7 +7,7 @@ const library = [
   'Lat pulldown', 'Pull-up', 'Assisted pull-up', 'Seated cable row', 'Chest-supported row', 'Dumbbell row', 'Deadlift', 'Face pull',
   'Back squat', 'Goblet squat', 'Leg press', 'Romanian deadlift', 'Hip thrust', 'Bulgarian split squat', 'Walking lunge', 'Seated leg curl', 'Leg curl', 'Leg extension', 'Calf raise', 'Hip abduction machine',
   'Overhead press', 'Dumbbell shoulder press', 'Seated dumbbell shoulder press', 'Lateral raise', 'Rear delt fly',
-  'Bicep curl', 'Incline dumbbell curl', 'Bench dip', 'Narrow triceps push-up', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
+  'Bicep curl', 'Incline dumbbell curl', 'Lying dumbbell triceps extension', 'Bench dip', 'Narrow triceps push-up', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
   'Plank (seconds)', 'Side plank (seconds)', 'Pallof press', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Plank shoulder tap', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
   'Treadmill (minutes)', 'Rowing machine (minutes)', 'Exercise bike (minutes)', 'Stair climber (minutes)',
 ];
@@ -441,8 +441,10 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const nums = r => (String(r).match(/\d+/g) || ['0']).map(Number);
     const topOf = r => { const n = nums(r); return n[n.length - 1]; }, bottomOf = r => nums(r)[0];
+    // moves done with your own body weight: no kg box
+    const NO_KG = /pilates|dead bug|bird dog|push-up|plank|shoulder tap|glute bridge march|bench dip|dips\b|pull-up(?! assisted)/i;
     const restWords = s => s <= 90 ? `${s} seconds` : `${(Math.round(s / 30) / 2).toString().replace('.5', '½')} minutes`;
-    const minutesOf = r => { let t = 0; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (r.bodyweight ? 30 : 40)) + (r.bodyweight ? 0 : 90))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
+    const minutesOf = r => { let t = 0; const light = r.bodyweight || kindOf(r) === 'core'; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (light ? 30 : 40)) + (light ? 15 : 90))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
     // older simple routines (a list of exercises) become the same shape as Hridal's
     function upgrade(r) {
       if (r.blocks) return { warmup: [], focus: '', days: [], ...r };
@@ -498,9 +500,10 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       const seen = new Set(), heads = [];
       mainR.forEach(r => { const key = r.group || r.id; if (seen.has(key) || !(perWeekOf(r) > groupDone(r))) return; seen.add(key); heads.push(r); });
       if (!heads.length) return null;
-      const lastHeavy = hist.find(w => w.type === 'gym' && !(mainR.concat(routines).find(r => r.id === w.routineId) || {}).bodyweight);
+      const isLight = r => !!r && (r.bodyweight || kindOf(r) === 'core');
+      const lastHeavy = hist.find(w => w.type === 'gym' && !isLight(mainR.concat(routines).find(r => r.id === w.routineId)));
       const tired = lastHeavy && Date.now() - lastHeavy.endedAt < 30 * 3600e3;
-      const score = r => (perWeekOf(r) - groupDone(r)) / perWeekOf(r) + (tired && !r.bodyweight ? -1 : 0);
+      const score = r => (perWeekOf(r) - groupDone(r)) / perWeekOf(r) + (tired && !isLight(r) ? -1 : 0);
       const best = heads.slice().sort((a, b) => score(b) - score(a))[0];
       // within a group, whichever was done least recently (so A and B alternate)
       return membersOf(best).slice().sort((a, b) => runsAt(a) - runsAt(b))[0];
@@ -575,7 +578,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       cur.title = r.name; cur.routineId = r.id; cur.warmup = r.warmup || [];
       cur.exercises = r.blocks.flatMap(b => b.exercises.map((x, i) => {
         const last = lastTime(x.name);
-        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, title: b.title || x.name, restText: b.restText || `Rest about ${restWords(b.rest)} between sets.`, rest: b.rest, reps: x.reps, cue: x.cue || '', swap: x.swap || '', bw: !!r.bodyweight },
+        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, title: b.title || x.name, restText: b.restText || `Rest about ${restWords(b.rest)} between sets.`, rest: b.rest, reps: x.reps, cue: x.cue || '', swap: x.swap || '', bw: !!r.bodyweight || NO_KG.test(x.name) },
           sets: Array.from({ length: x.sets }, (_, k) => { const l = last && (last[k] || last[last.length - 1]); return { reps: l ? l.reps : bottomOf(x.reps), kg: l ? l.kg : 0, done: false }; }) };
       }));
       save(); paintTrack(); scrollTo({ top: $('ex-track').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });

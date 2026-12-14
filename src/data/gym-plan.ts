@@ -70,7 +70,7 @@ const fullB: Session = {
 };
 
 const core: Session = {
-  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 20, focus: 'At home on a mat, no equipment. Deep core, tight waist and toned arms.',
+  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 25, focus: 'At home with a mat and light dumbbells. Deep core, tight waist and toned arms.',
   warmup: [
     '1 minute of cat-cow on all fours, moving slowly with your breath.',
     '10 pelvic tilts lying on your back, then 5 slow roll-downs from standing.',
@@ -95,10 +95,13 @@ const core: Session = {
     { tag: '6', title: 'Push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
       { name: 'Push-up', sets: 3, reps: '8–12', cue: 'On your knees or toes. Elbows close to your body, body in a straight line, lower slowly. Tones chest, shoulders and the backs of your arms.' },
     ] },
-    { tag: '7', title: 'Narrow triceps push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
-      { name: 'Narrow triceps push-up', sets: 2, reps: '6–10', cue: 'Hands under your shoulders, elbows brushing your sides as you lower. On your knees is fine. The best no-equipment move for the backs of the arms.' },
+    { tag: '7', title: 'Dumbbell curl', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Bicep curl', sets: 3, reps: '12–15', cue: 'Light dumbbells. Elbows pinned to your sides, curl up slowly and lower even slower. Standing or kneeling on the mat.' },
     ] },
-    { tag: '8', title: 'Plank shoulder taps', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+    { tag: '8', title: 'Lying triceps extension', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Lying dumbbell triceps extension', sets: 3, reps: '12–15', cue: 'Lie on your back, a dumbbell in each hand, arms straight up. Bend only at the elbows to lower them beside your head, then press back up.' },
+    ] },
+    { tag: '9', title: 'Plank shoulder taps', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
       { name: 'Plank shoulder tap', sets: 2, reps: '10 each side', cue: 'High plank, feet a little wide. Tap the opposite shoulder without letting your hips rock. Core and arms together.' },
     ] },
   ],
@@ -195,7 +198,7 @@ export const plan = {
 export function planRoutines() {
   return {
     routines: plan.sessions.map(s => ({
-      id: s.id, name: s.name, focus: s.focus, bodyweight: s.id === 'plan-core', group: s.group || '',
+      id: s.id, name: s.name, focus: s.focus, bodyweight: false, group: s.group || '',
       // Full body A and B share one target: 3 a week between them, alternating.
       perWeek: s.group ? plan.week.filter(d => plan.sessions.find(x => x.id === d.session)?.group === s.group).length : plan.week.filter(d => d.session === s.id).length,
       warmup: s.warmup, blocks: s.blocks,
