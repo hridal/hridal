@@ -143,3 +143,16 @@ export const plan = {
     { t: 'Upper and Lower days', d: 'Use one instead of full body whenever you want a change or your session runs past an hour. Later on, a full switch looks like Lower Monday, Upper Wednesday and Full body Friday, or with a fourth day: Upper, Lower, Upper, Lower.' },
   ],
 };
+
+// Hridal's starting routines, built from the plan: each session on the days the plan gives it.
+// Once she edits them on the Exercise page, the saved ones on the site are used instead.
+export function planRoutines() {
+  return {
+    routines: plan.sessions.map(s => ({
+      id: s.id, name: s.name, focus: s.focus, bodyweight: s.id === 'plan-core',
+      days: plan.week.map((d, i) => d.session === s.id ? i : -1).filter(i => i >= 0),
+      warmup: s.warmup, blocks: s.blocks,
+    })),
+    climbDays: plan.week.map((d, i) => d.session === 'climb' ? i : -1).filter(i => i >= 0),
+  };
+}

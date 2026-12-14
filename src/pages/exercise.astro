@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { plan } from '../data/gym-plan';
+import { plan, planRoutines } from '../data/gym-plan';
 // Exercises offered in the tracker's "Add exercise" box. Anyone can type their own too.
 const library = [
   'Bench press', 'Incline dumbbell press', 'Dumbbell press', 'Push-up', 'Cable fly', 'Chest press machine',
@@ -47,43 +47,29 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         <div class="ex-track" id="ex-track">
           <div class="xt-idle" id="xt-idle">
             <!-- saved routines: start one and it fills in last time's weights -->
-            <!-- my training week, from the plan: today's session first, Upper and Lower days saved underneath -->
-            <article class="plan-card" id="plan-card">
-              <div class="pc-top"><div><b>Your training week</b><p id="plan-line"></p></div></div>
-              <ol class="pc-week" aria-label="The week">{plan.week.map((d, i) => { const ss = plan.sessions.find(x => x.id === d.session);
-                return <li class={ss ? (ss.id === 'plan-core' ? 'core' : 'gym') : d.session} data-i={i}><span>{d.day}</span><b>{ss ? ss.short : d.session === 'climb' ? 'Climb' : 'Rest'}</b></li>; })}</ol>
-              {[['', plan.sessions.filter(x => !x.extra)], ['When you’d rather do just one', plan.sessions.filter(x => x.extra)]].map(([label, list]) => (
-                <div class="pc-group">
-                  {label && <p class="pc-glabel">{label}</p>}
-                  {(list as typeof plan.sessions).map(ss => (
-                    <div class="pc-sess" data-sess={ss.id}>
-                      <div class="ps-top"><div><b>{ss.name}</b><span>About {ss.minutes} min. {ss.focus}</span></div><span class="rt-badge ps-today" hidden>Today</span></div>
-                      <ul class="pc-blocks" hidden>{ss.blocks.map(bl => <li><span class="pc-tag">{bl.tag}</span><span>{bl.exercises.map(e => e.name.replace(/ \((seconds|minutes)\)/, '')).join(' + ')}</span><em>{bl.exercises.map(e => `${e.sets} × ${e.reps}`).join(', ')}</em></li>)}</ul>
-                      <p class="pc-last" data-last={ss.id}></p>
-                      <div class="rt-btns"><button class="btn small" type="button" data-plan-go={ss.id}>Start</button><button class="link-btn" type="button" data-peek={ss.id} aria-expanded="false">See exercises</button></div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-              <div class="rt-btns"><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
-              <div class="pc-how" id="plan-how" hidden>
-                <dl class="pc-notes">{plan.notes.map(n => <div><dt>{n.t}</dt><dd>{n.d}</dd></div>)}</dl>
+            <!-- routines: Hridal's (saved on the site, editable when she's signed in) and a visitor's own -->
+            <section class="rt-wrap">
+              <div class="rt-head"><h4 id="rt-title">Hridal’s routines</h4><button class="link-btn" type="button" id="rt-new" hidden>+ New routine</button></div>
+              <p class="rt-line" id="plan-line"></p>
+              <ol class="pc-week" id="rt-week" aria-label="The week"></ol>
+              <div class="rt-list" id="rt-main"></div>
+              <div class="rt-minewrap" id="rt-mine-wrap">
+                <div class="rt-head"><h4>Your routines</h4><button class="link-btn" type="button" id="rt-new-mine">+ New routine</button></div>
+                <div class="rt-list" id="rt-mine"></div>
               </div>
-            </article>
-            <script type="application/json" id="plan-data" set:html={JSON.stringify(plan)}></script>
-
-            <div class="rt-wrap">
-              <div class="rt-head"><p class="xt-q">Your routines</p><button class="link-btn" type="button" id="rt-new">+ New routine</button></div>
-              <div class="rt-grid" id="rt-grid"></div>
               <form class="rt-build" id="rt-build" hidden>
                 <p class="rt-build-t" id="rt-build-t">New routine</p>
                 <label class="rf"><span>Name</span><input id="rt-name" maxlength="40" placeholder="e.g. Upper body, Legs, Push day" required /></label>
+                <label class="rf"><span>What it’s for</span><input id="rt-focus" maxlength="80" placeholder="Optional, e.g. Glutes, legs and core" /></label>
                 <div class="rf"><span>Which days?</span>
                   <div class="rt-days" id="rt-days">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d, i) => <button type="button" class="rt-day" data-day={i} aria-pressed="false">{d}</button>)}</div>
                 </div>
-                <div class="rt-ex-head"><span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span></div>
+                <label class="rt-check"><input type="checkbox" id="rt-bw" /> Bodyweight only, so no kg boxes</label>
+                <div class="rt-ex-head"><span>Exercise</span><span>Sets</span><span>Reps</span><span>Rest (s)</span><span>Pair</span><span></span></div>
                 <div class="rt-exs" id="rt-exs"></div>
+                <p class="rt-hint">To do two exercises as a superset, give them the same letter under Pair.</p>
                 <button class="link-btn" type="button" id="rt-addex">+ Add exercise</button>
+                <label class="rf"><span>Warm-up</span><textarea id="rt-warm" rows="3" maxlength="600" placeholder="Optional, one step per line"></textarea></label>
                 <div class="rt-actions">
                   <button class="btn solid small" type="submit">Save routine</button>
                   <button class="btn ghost small" type="button" id="rt-cancel">Cancel</button>
@@ -91,8 +77,13 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
                 </div>
                 <p class="rt-msg" id="rt-msg" aria-live="polite"></p>
               </form>
-            </div>
-            <p class="xt-q" id="xt-q-free">What are you doing today?</p>
+              <div class="rt-btns"><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
+              <div class="pc-how" id="plan-how" hidden>
+                <dl class="pc-notes">{plan.notes.map(n => <div><dt>{n.t}</dt><dd>{n.d}</dd></div>)}</dl>
+              </div>
+            </section>
+            <script type="application/json" id="plan-data" set:html={JSON.stringify(planRoutines())}></script>
+            <p class="xt-q" id="xt-q-free">Or start from scratch</p>
             <div class="xt-start">
               <button class="btn solid" type="button" data-start="gym">Start a gym workout</button>
               <button class="btn" type="button" data-start="climb">Start a climbing session</button>
@@ -278,7 +269,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     vault = window.hridalVault && window.hridalVault('exercise', {
       lists: { [KH]: (a, b) => (b.startedAt || 0) - (a.startedAt || 0), [KR]: (a, b) => (a.created || 0) - (b.created || 0) },
       ones: [KC],
-      apply() { cur = ls.get(KC, null); hist = ls.get(KH, []); routines = ls.get(KR, []); paintTrack(); },
+      apply() { cur = ls.get(KC, null); hist = ls.get(KH, []); routines = ls.get(KR, []).map(upgrade); paintTrack(); },
       onState: (s) => { const el = document.getElementById('vault-note'); if (!el) return; el.dataset.s = s;
       el.textContent = s === 'saving' ? 'Saving to your account…' : s === 'saved' ? 'Saved to your account, so it’s on every device you sign in on.' : s === 'error' ? 'Couldn’t reach your account just now. It’s safe on this device and will try again.' : ''; },
     });
@@ -344,9 +335,9 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('xt-history').hidden = !hist.length;
       $('xt-hist').innerHTML = hist.slice(0, 8).map((w, i) => `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${ago(w.endedAt)}</time><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button></li>`).join('');
       $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { hist.splice(+b.dataset.del, 1); ls.set(KH, hist); paintTrack(); });
-      paintPlan(); paintRoutines(); paintLog();
-      $('xt-saveroutine').hidden = !cur || cur.type !== 'gym' || !!SESS[cur.routineId];
-      if (cur) $('xt-saveroutine').textContent = cur.routineId && routines.some(r => r.id === cur.routineId) ? 'Update this routine' : 'Save as a routine';
+      paintRoutines(); paintLog();
+      $('xt-saveroutine').hidden = !cur || cur.type !== 'gym';
+      if (cur) $('xt-saveroutine').textContent = cur.routineId && (owner() ? mainR : routines).some(r => r.id === cur.routineId) ? 'Update this routine' : 'Save as a routine';
       if (!cur) { $('xt-rest').hidden = true; liveNote(); return; }
       $('xt-name').value = cur.title; $('xt-gym').hidden = cur.type !== 'gym'; $('xt-climb').hidden = cur.type !== 'climb';
       if (cur.type === 'gym') paintExercises(); else paintClimbs();
@@ -355,8 +346,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function tickTrack() { if (cur) $('xt-clock').textContent = clock(Date.now() - cur.startedAt); }
 
     function paintExercises() {
-      const S = SESS[cur.routineId];
-      const warm = S ? `<details class="xe-warm"${cur.exercises.some(e => e.sets.some(s => s.done)) ? '' : ' open'}><summary>Warm-up first</summary><ol>${S.warmup.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '';
+      const warm = cur.warmup && cur.warmup.length ? `<details class="xe-warm"${cur.exercises.some(e => e.sets.some(s => s.done)) ? '' : ' open'}><summary>Warm-up first</summary><ol>${cur.warmup.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '';
       $('xt-exercises').innerHTML = warm + cur.exercises.map((e, i) => { const u = unit(e.name), last = lastTime(e.name), p = e.plan;
         const head = p && (i === 0 || !cur.exercises[i - 1].plan || cur.exercises[i - 1].plan.block !== p.block) ? `<div class="xe-block"><b>${esc(p.title)}</b><span>${esc(p.restText)}</span></div>` : '';
         return `${head}<div class="xt-exercise${p ? ' planned' : ''}" data-e="${i}">
@@ -414,37 +404,91 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     };
 
 
-    // ---------- my training week (from the plan) ----------
-    const PLAN = (() => { try { return JSON.parse($('plan-data').textContent); } catch (e) { return null; } })();
-    const SESS = {}; (PLAN ? PLAN.sessions : []).forEach(x => SESS[x.id] = x);
+    // ---------- routines ----------
+    // Hridal's routines live on the site: everyone sees them, and she can change them once signed in.
+    // Visitors can start them, copy one into "Your routines" to change it, or make their own (kept in their browser).
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const today = () => (new Date().getDay() + 6) % 7;   // 0 = Monday
+    const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const daysText = d => !d || !d.length ? 'Any day' : d.length === 7 ? 'Every day' : d.slice().sort().map(i => DAYS_LONG[i]).join(', ').replace(/, ([^,]*)$/, ' and $1');
     const nums = r => (String(r).match(/\d+/g) || ['0']).map(Number);
     const topOf = r => { const n = nums(r); return n[n.length - 1]; }, bottomOf = r => nums(r)[0];
-    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    function paintPlan() {
-      if (!PLAN) return;
-      const t = today(), todays = PLAN.week[t].session;
-      document.querySelectorAll('.pc-week li').forEach(li => li.classList.toggle('now', +li.dataset.i === t));
-      let line; const kind = x => ({ 'Full body': 'full-body', Core: 'core and Pilates', Upper: 'upper', Lower: 'lower' })[x.short] + ' day';
-      if (SESS[todays]) line = `Today is a ${kind(SESS[todays])}, about ${SESS[todays].minutes} minutes.`;
-      else { let k = 1; while (k < 7 && !SESS[PLAN.week[(t + k) % 7].session]) k++; const nx = PLAN.week[(t + k) % 7];
-        line = (todays === 'climb' ? 'Today is for climbing.' : 'Today is a rest day.') + (SESS[nx.session] ? ` Next up is a ${kind(SESS[nx.session])} ${k === 1 ? 'tomorrow' : 'on ' + DAY_NAMES[(t + k) % 7]}.` : ''); }
+    const restWords = s => s <= 90 ? `${s} seconds` : `${(Math.round(s / 30) / 2).toString().replace('.5', '½')} minutes`;
+    const minutesOf = r => { let t = 0; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (r.bodyweight ? 30 : 40)))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
+    // older simple routines (a list of exercises) become the same shape as Hridal's
+    function upgrade(r) {
+      if (r.blocks) return { warmup: [], focus: '', days: [], ...r };
+      return { id: r.id, name: r.name, focus: '', days: r.days || [], bodyweight: false, warmup: [], created: r.created || Date.now(),
+        blocks: (r.exercises || []).map((x, i) => ({ tag: String(i + 1), title: x.name, rest: 90, restText: 'Rest about 90 seconds between sets.', exercises: [{ name: x.name, sets: x.sets || 3, reps: String(x.reps || 10), cue: '', swap: '' }] })) };
+    }
+    const seed = (() => { try { return JSON.parse($('plan-data').textContent); } catch (e) { return { routines: [], climbDays: [] }; } })();
+    let mainR = seed.routines, climbDays = seed.climbDays || [], peek = new Set();
+    routines = routines.map(upgrade);
+    const owner = () => !!key;
+    const find = ref => { const [w, id] = ref.split(':'); return (w === 'm' ? mainR : routines).find(r => r.id === id); };
+    const listOf = r => mainR.includes(r) ? mainR : routines;
+    async function loadMain() {
+      try { const j = await (await fetch('/api/routines', { credentials: 'same-origin' })).json(); if (j.routines) { mainR = j.routines; climbDays = j.climbDays || []; } } catch (e) {}
+      paintRoutines();
+    }
+    async function saveMain() {
+      try {
+        const r = await fetch('/api/routines', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ routines: mainR, climbDays }) });
+        if (r.status === 401) return 'Sign in again to save your routines.';
+        const j = await r.json(); if (!r.ok) return j.error || 'Couldn’t save just now.'; mainR = j.routines; return '';
+      } catch (e) { return 'Couldn’t save just now.'; }
+    }
+    const saveList = async list => list === mainR ? saveMain() : (ls.set(KR, routines), '');
+
+    function card(r, ref, mode) {
+      const t = today(), isToday = (r.days || []).includes(t), runs = hist.filter(w => w.routineId === r.id), last = runs[0];
+      const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
+      const open = peek.has(ref) || (isToday && !peek.has('x' + ref));
+      return `<article class="pc-sess${isToday ? ' is-today' : ''}">
+        <div class="ps-top"><div><b>${esc(r.name)}</b><span>About ${minutesOf(r)} min${r.focus ? `. ${esc(r.focus.replace(/\.$/, ''))}` : ''}. ${daysText(r.days)}.</span></div>${isToday ? '<span class="rt-badge">Today</span>' : ''}</div>
+        <ul class="pc-blocks"${open ? '' : ' hidden'}>${r.blocks.map(b => `<li><span class="pc-tag">${esc(b.tag)}</span><span>${b.exercises.map(x => esc(x.name.replace(/ \((seconds|minutes)\)/i, ''))).join(' + ')}</span><em>${b.exercises.map(x => `${x.sets} × ${esc(x.reps)}`).join(', ')}</em></li>`).join('')}</ul>
+        <p class="pc-last">${last ? `Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)} lifted` : ''}${change ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}. Done ${runs.length} time${runs.length === 1 ? '' : 's'}.` : 'Not done yet.'}</p>
+        <div class="rt-btns"><button class="btn small${isToday ? ' solid' : ''}" type="button" data-go="${ref}">Start</button>
+          <button class="link-btn" type="button" data-peek="${ref}" aria-expanded="${open}">${open ? 'Hide exercises' : 'See exercises'}</button>
+          ${mode === 'edit' ? `<button class="link-btn" type="button" data-edit="${ref}">Edit</button>` : `<button class="link-btn" type="button" data-copy="${ref}">Copy to my routines</button>`}</div>
+      </article>`;
+    }
+    function paintRoutines() {
+      const me = owner(), t = today();
+      $('rt-title').textContent = me ? 'Your routines' : 'Hridal’s routines';
+      $('rt-new').hidden = !me; $('rt-mine-wrap').hidden = me;
+      // the week, from the days each routine is set for
+      $('rt-week').innerHTML = DAYS.map((d, i) => { const r = mainR.find(x => (x.days || []).includes(i)), climb = climbDays.includes(i);
+        const label = r ? r.name.split(/[\s-]+/)[0] : climb ? 'Climb' : 'Rest';
+        return `<li class="${r ? (r.bodyweight ? 'core' : 'gym') : climb ? 'climb' : 'rest'}${i === t ? ' now' : ''}"><span>${d}</span><b>${esc(label)}</b></li>`; }).join('');
+      const todays = mainR.find(x => (x.days || []).includes(t));
+      let line;
+      if (todays) line = `${me ? 'Today' : 'Hridal’s plan for today'}: ${todays.name}, about ${minutesOf(todays)} minutes.`;
+      else { let k = 1; while (k < 7 && !mainR.some(x => (x.days || []).includes((t + k) % 7))) k++; const nx = mainR.find(x => (x.days || []).includes((t + k) % 7));
+        line = (climbDays.includes(t) ? 'Today is for climbing.' : 'Today is a rest day.') + (nx && k < 7 ? ` Next up: ${nx.name}, ${k === 1 ? 'tomorrow' : 'on ' + DAY_NAMES[(t + k) % 7]}.` : ''); }
       $('plan-line').textContent = line;
-      document.querySelectorAll('.pc-sess').forEach(el => {
-        const id = el.dataset.sess, isToday = id === todays, runs = hist.filter(w => w.routineId === id), last = runs[0];
-        el.classList.toggle('is-today', isToday); el.querySelector('.ps-today').hidden = !isToday;
-        el.querySelector('[data-plan-go]').classList.toggle('solid', isToday);
-        if (isToday && !el.dataset.peeked) { el.querySelector('.pc-blocks').hidden = false; el.querySelector('[data-peek]').textContent = 'Hide exercises'; el.querySelector('[data-peek]').setAttribute('aria-expanded', 'true'); el.dataset.peeked = '1'; }
-        const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
-        el.querySelector('.pc-last').innerHTML = last ? `Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)} lifted` : ''}${change ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}. Done ${runs.length} time${runs.length === 1 ? '' : 's'}.` : 'Not done yet.';
+      const sorted = list => list.slice().sort((a, b) => (b.days || []).includes(t) - (a.days || []).includes(t));
+      $('rt-main').innerHTML = mainR.length ? sorted(mainR).map(r => card(r, 'm:' + r.id, me ? 'edit' : 'copy')).join('') : '<p class="rt-empty">No routines yet.</p>';
+      $('rt-mine').innerHTML = routines.length ? sorted(routines).map(r => card(r, 'y:' + r.id, 'edit')).join('')
+        : '<p class="rt-empty">Start one of Hridal’s routines as it is, copy one to change it to suit you, or make your own. Each time, it fills in what you lifted last time.</p>';
+      document.querySelectorAll('.rt-wrap [data-go]').forEach(b => b.onclick = () => startRoutine(find(b.dataset.go)));
+      document.querySelectorAll('.rt-wrap [data-peek]').forEach(b => b.onclick = () => { const ref = b.dataset.peek, ul = b.closest('.pc-sess').querySelector('.pc-blocks'), show = ul.hidden;
+        peek.delete(ref); peek.delete('x' + ref); peek.add(show ? ref : 'x' + ref); paintRoutines(); });
+      document.querySelectorAll('.rt-wrap [data-edit]').forEach(b => b.onclick = () => openBuilder(find(b.dataset.edit)));
+      document.querySelectorAll('.rt-wrap [data-copy]').forEach(b => b.onclick = () => {
+        const src = find(b.dataset.copy), copy = JSON.parse(JSON.stringify(src)); copy.id = newId(); copy.created = Date.now();
+        routines.push(copy); ls.set(KR, routines); paintRoutines(); openBuilder(copy);
+        $('rt-msg').textContent = 'Copied. Change anything you like, then save.';
       });
     }
-    function startPlan(id) {
-      const S = SESS[id]; if (!S || cur) return;
+    function startRoutine(r) {
+      if (!r || cur) return;
       start('gym');
-      cur.title = S.name; cur.routineId = S.id;
-      cur.exercises = S.blocks.flatMap(b => b.exercises.map((x, i) => {
+      cur.title = r.name; cur.routineId = r.id; cur.warmup = r.warmup || [];
+      cur.exercises = r.blocks.flatMap(b => b.exercises.map((x, i) => {
         const last = lastTime(x.name);
-        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, bw: S.id === 'plan-core', title: b.title, restText: b.restText, rest: b.rest, reps: x.reps, cue: x.cue, swap: x.swap || '' },
+        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, title: b.title || x.name, restText: b.restText || `Rest about ${restWords(b.rest)} between sets.`, rest: b.rest, reps: x.reps, cue: x.cue || '', swap: x.swap || '', bw: !!r.bodyweight },
           sets: Array.from({ length: x.sets }, (_, k) => { const l = last && (last[k] || last[last.length - 1]); return { reps: l ? l.reps : bottomOf(x.reps), kg: l ? l.kg : 0, done: false }; }) };
       }));
       save(); paintTrack(); scrollTo({ top: $('ex-track').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });
@@ -453,94 +497,92 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function aim(e) {
       const last = lastTime(e.name); if (!last || !e.plan) return '';
       const top = topOf(e.plan.reps), u = unit(e.name), hit = last.every(s => s.reps >= top);
-      if (u !== 'reps' || !last.some(s => s.kg)) return hit ? `<p class="xe-aim up">You hit ${top} last time. Make it a little harder today: a few more reps or seconds, or go slower.</p>` : `<p class="xe-aim">Aim to beat last time by a little.</p>`;
+      if (u !== 'reps' || e.plan.bw || !last.some(s => s.kg)) return hit ? `<p class="xe-aim up">You hit ${top} last time. Make it a little harder today: a few more reps or seconds, or go slower.</p>` : `<p class="xe-aim">Aim to beat last time by a little.</p>`;
       if (hit) return `<p class="xe-aim up">You hit ${top} on every set last time. Add a little weight today (1–2.5 kg on dumbbells, 2.5–5 kg on a bar or machine).</p>`;
       return `<p class="xe-aim">Aim to beat last time: one more rep on any set at the same weight.</p>`;
     }
-    document.querySelectorAll('[data-plan-go]').forEach(b => b.onclick = () => startPlan(b.dataset.planGo));
-    document.querySelectorAll('[data-peek]').forEach(b => b.onclick = () => { const ul = b.closest('.pc-sess').querySelector('.pc-blocks'); ul.hidden = !ul.hidden; b.closest('.pc-sess').dataset.peeked = '1'; b.textContent = ul.hidden ? 'See exercises' : 'Hide exercises'; b.setAttribute('aria-expanded', String(!ul.hidden)); });
     $('plan-how-t').onclick = () => { const open = $('plan-how').hidden; $('plan-how').hidden = !open; $('plan-how-t').setAttribute('aria-expanded', String(open)); $('plan-how-t').textContent = open ? 'Hide notes' : 'How it works'; };
 
-    // ---------- routines: save a workout plan once, start it each week ----------
-    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
-    const today = () => (new Date().getDay() + 6) % 7;   // 0 = Monday
-    const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const daysText = d => !d || !d.length ? 'Any day' : d.length === 7 ? 'Every day' : d.slice().sort().map(i => DAYS_LONG[i]).join(', ').replace(/, ([^,]*)$/, ' and $1');
-    const runsOf = r => hist.filter(w => w.routineId === r.id || (!w.routineId && w.type === 'gym' && w.title === r.name));
-    const sparkline = vals => { if (vals.length < 2) return ''; const max = Math.max(...vals), min = Math.min(...vals), span = max - min || 1;
-      const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 60).toFixed(1)},${(18 - (v - min) / span * 16).toFixed(1)}`).join(' ');
-      return `<svg class="rt-spark" viewBox="-2 -2 64 22" aria-hidden="true"><polyline points="${pts}"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="2"/></svg>`; };
-    function paintRoutines() {
-      const t = today(), list = routines.slice().sort((a, b) => ((b.days || []).includes(t) - (a.days || []).includes(t)));
-      $('rt-grid').innerHTML = list.length ? list.map(r => {
-        const runs = runsOf(r), last = runs[0], vols = runs.slice(0, 8).reverse().map(w => sum(w).vol);
-        const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
-        const isToday = (r.days || []).includes(t);
-        return `<article class="rt-card${isToday ? ' today' : ''}">
-          <div class="rt-top"><b>${esc(r.name)}</b>${isToday ? '<span class="rt-badge">Today</span>' : `<span class="rt-when">${daysText(r.days)}</span>`}</div>
-          <p class="rt-list">${r.exercises.map(x => esc(x.name.replace(/ \((seconds|minutes)\)/i, ''))).join(', ')}</p>
-          <div class="rt-stats">${last ? `<span>Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)}` : ''}${change !== null && change !== 0 ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}</span>${sparkline(vols)}` : '<span>Not done yet</span>'}</div>
-          <div class="rt-btns"><button class="btn solid small" type="button" data-go="${r.id}">Start</button><button class="link-btn" type="button" data-edit="${r.id}">Edit</button></div>
-        </article>`; }).join('') : '<p class="rt-empty">Save the workouts you do every week, like Upper body or Legs, and start them in one tap. Each time, it fills in what you lifted last time.</p>';
-      $('rt-grid').querySelectorAll('[data-go]').forEach(b => b.onclick = () => startRoutine(routines.find(r => r.id === b.dataset.go)));
-      $('rt-grid').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBuilder(routines.find(r => r.id === b.dataset.edit)));
-      $('xt-q-free').textContent = routines.length ? 'Or start from scratch' : 'What are you doing today?';
-    }
-    function startRoutine(r) {
-      if (!r || cur) return;
-      start('gym');
-      cur.title = r.name; cur.routineId = r.id;
-      // each exercise starts with last time's weights and reps, or the routine's own numbers the first time
-      cur.exercises = r.exercises.map(x => { const last = lastTime(x.name), n = Math.max(1, Math.min(20, x.sets || 3));
-        return { name: x.name, sets: Array.from({ length: n }, (_, i) => { const l = last && (last[i] || last[last.length - 1]); return { reps: l ? l.reps : x.reps || 0, kg: l ? l.kg : x.kg || 0, done: false }; }) }; });
-      save(); paintTrack(); scrollTo({ top: $('ex-track').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });
-    }
-
-    // the builder
+    // ---------- the routine builder ----------
     let editing = null, buildDays = [];
-    function exRow(x = { name: '', sets: 3, reps: 10, kg: 0 }) {
-      return `<div class="rt-ex"><input class="rx-name" list="ex-library" value="${esc(x.name)}" placeholder="Exercise" maxlength="50" aria-label="Exercise" />
-        <input class="rx-n" type="number" inputmode="numeric" min="1" max="20" value="${x.sets || 3}" aria-label="Sets" />
-        <input class="rx-n" type="number" inputmode="numeric" min="0" max="1000" value="${x.reps || ''}" placeholder="10" aria-label="Reps" />
-        <input class="rx-n" type="number" inputmode="decimal" min="0" step="0.5" max="1000" value="${x.kg || ''}" placeholder="–" aria-label="Starting weight in kg" />
-        <button class="x" type="button" aria-label="Remove">×</button></div>`;
+    function exRow(x = { name: '', sets: 3, reps: '8–12', cue: '', swap: '' }, rest = 75, pair = '') {
+      return `<div class="rt-ex" data-swap="${esc(x.swap || '')}">
+        <input class="rx-name" list="ex-library" value="${esc(x.name)}" placeholder="Exercise" maxlength="50" aria-label="Exercise" />
+        <input class="rx-sets" type="number" inputmode="numeric" min="1" max="10" value="${x.sets || 3}" aria-label="Sets" />
+        <input class="rx-reps" value="${esc(x.reps || '')}" placeholder="8–12" maxlength="20" aria-label="Reps" />
+        <input class="rx-rest" type="number" inputmode="numeric" min="0" max="600" step="5" value="${rest}" aria-label="Rest in seconds" />
+        <input class="rx-pair" value="${esc(pair)}" maxlength="1" placeholder="–" aria-label="Superset letter" />
+        <button class="x" type="button" aria-label="Remove">×</button>
+        <input class="rx-cue" value="${esc(x.cue || '')}" placeholder="Note on how to do it (optional)" maxlength="200" aria-label="Note" /></div>`;
     }
     function wireRows() { $('rt-exs').querySelectorAll('.rt-ex .x').forEach(b => b.onclick = () => { b.closest('.rt-ex').remove(); if (!$('rt-exs').children.length) $('rt-exs').insertAdjacentHTML('beforeend', exRow()); wireRows(); }); }
     function openBuilder(r) {
       editing = r || null; buildDays = r ? [...(r.days || [])] : [];
-      $('rt-build-t').textContent = r ? 'Edit routine' : 'New routine';
-      $('rt-name').value = r ? r.name : '';
-      $('rt-exs').innerHTML = (r ? r.exercises : [{ name: '', sets: 3, reps: 10 }, { name: '', sets: 3, reps: 10 }]).map(exRow).join(''); wireRows();
-      paintDays(); $('rt-del').hidden = !r; delete $('rt-del').dataset.sure; $('rt-del').textContent = 'Delete routine'; $('rt-msg').textContent = '';
-      $('rt-build').hidden = false; $('rt-grid').hidden = true; $('rt-new').hidden = true; $('rt-name').focus();
+      $('rt-build-t').textContent = r ? `Edit ${r.name}` : 'New routine';
+      $('rt-name').value = r ? r.name : ''; $('rt-focus').value = r ? r.focus || '' : ''; $('rt-bw').checked = !!(r && r.bodyweight);
+      $('rt-warm').value = r ? (r.warmup || []).join('\n') : '';
+      $('rt-exs').innerHTML = r ? r.blocks.flatMap(b => b.exercises.map(x => exRow(x, b.rest, b.exercises.length > 1 ? b.tag : ''))).join('') : [exRow(), exRow()].join('');
+      wireRows(); paintDays(); $('rt-del').hidden = !r; delete $('rt-del').dataset.sure; $('rt-del').textContent = 'Delete routine'; $('rt-msg').textContent = '';
+      $('rt-build').hidden = false; ['rt-main', 'rt-mine-wrap', 'rt-week', 'plan-line'].forEach(id => $(id).classList.add('rt-dim'));
+      $('rt-build').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('rt-name').focus({ preventScroll: true }), 300);
     }
-    function closeBuilder() { $('rt-build').hidden = true; $('rt-grid').hidden = false; $('rt-new').hidden = false; editing = null; }
+    function closeBuilder() { $('rt-build').hidden = true; ['rt-main', 'rt-mine-wrap', 'rt-week', 'plan-line'].forEach(id => $(id).classList.remove('rt-dim')); editing = null; paintRoutines(); }
     function paintDays() { document.querySelectorAll('#rt-days .rt-day').forEach(b => { const on = buildDays.includes(+b.dataset.day); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
     document.querySelectorAll('#rt-days .rt-day').forEach(b => b.onclick = () => { const d = +b.dataset.day; buildDays = buildDays.includes(d) ? buildDays.filter(x => x !== d) : [...buildDays, d]; paintDays(); });
     $('rt-new').onclick = () => openBuilder(null);
+    $('rt-new-mine').onclick = () => openBuilder(null);
     $('rt-cancel').onclick = closeBuilder;
     $('rt-addex').onclick = () => { $('rt-exs').insertAdjacentHTML('beforeend', exRow()); wireRows(); const ins = $('rt-exs').querySelectorAll('.rx-name'); ins[ins.length - 1].focus(); };
-    $('rt-build').onsubmit = e => {
+    // rows → blocks: rows next to each other with the same Pair letter become one superset
+    function rowsToBlocks(old) {
+      const rows = [...$('rt-exs').querySelectorAll('.rt-ex')].map(row => ({
+        name: row.querySelector('.rx-name').value.trim().slice(0, 50), sets: Math.max(1, Math.min(10, +row.querySelector('.rx-sets').value || 3)),
+        reps: row.querySelector('.rx-reps').value.trim().slice(0, 20) || '10', rest: Math.max(0, Math.min(600, +row.querySelector('.rx-rest').value || 0)),
+        pair: row.querySelector('.rx-pair').value.trim().toUpperCase().slice(0, 1), cue: row.querySelector('.rx-cue').value.trim().slice(0, 200), swap: row.dataset.swap || '' })).filter(x => x.name);
+      const blocks = []; let n = 0;
+      rows.forEach(x => { const prev = blocks[blocks.length - 1], ex = { name: x.name, sets: x.sets, reps: x.reps, cue: x.cue, swap: x.swap };
+        if (x.pair && prev && prev.pair === x.pair && prev.exercises.length < 4) prev.exercises.push(ex);
+        else blocks.push({ pair: x.pair, rest: x.rest, exercises: [ex] }); });
+      return blocks.map(b => {
+        const same = (old || []).find(o => o.rest === b.rest && o.exercises.map(e => e.name).join('|') === b.exercises.map(e => e.name).join('|'));
+        const group = b.exercises.length > 1, tag = group ? (b.pair || 'S') : String(++n);
+        return { tag: same && same.tag.length && group === same.exercises.length > 1 ? same.tag : tag, title: same ? same.title : group ? `Superset ${tag}` : b.exercises[0].name,
+          rest: b.rest, restText: same ? same.restText : group ? `One set of each, then rest about ${restWords(b.rest)}. Repeat.` : `Rest about ${restWords(b.rest)} between sets.`, exercises: b.exercises };
+      });
+    }
+    $('rt-build').onsubmit = async e => {
       e.preventDefault();
-      const name = $('rt-name').value.trim().slice(0, 40);
-      const exercises = [...$('rt-exs').querySelectorAll('.rt-ex')].map(row => { const [n, se, re, k] = row.querySelectorAll('input');
-        return { name: n.value.trim().slice(0, 50), sets: Math.max(1, Math.min(20, +se.value || 3)), reps: Math.max(0, Math.min(1000, +re.value || 0)), kg: Math.max(0, Math.min(1000, +k.value || 0)) }; }).filter(x => x.name);
+      const name = $('rt-name').value.trim().slice(0, 40), blocks = rowsToBlocks(editing && editing.blocks);
       if (!name) { $('rt-msg').textContent = 'Give it a name first.'; $('rt-name').focus(); return; }
-      if (!exercises.length) { $('rt-msg').textContent = 'Add at least one exercise.'; return; }
-      if (editing) Object.assign(editing, { name, days: buildDays.slice().sort(), exercises });
-      else routines.push({ id: newId(), created: Date.now(), name, days: buildDays.slice().sort(), exercises });
-      ls.set(KR, routines); closeBuilder(); paintRoutines();
+      if (!blocks.length) { $('rt-msg').textContent = 'Add at least one exercise.'; return; }
+      const fields = { name, focus: $('rt-focus').value.trim().slice(0, 80), days: buildDays.slice().sort(), bodyweight: $('rt-bw').checked,
+        warmup: $('rt-warm').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6), blocks };
+      let list;
+      if (editing) { Object.assign(editing, fields); list = listOf(editing); }
+      else { list = owner() ? mainR : routines; list.push({ id: newId(), created: Date.now(), ...fields }); }
+      $('rt-msg').textContent = 'Saving…';
+      const err = await saveList(list);
+      if (err) { $('rt-msg').textContent = err; return; }
+      closeBuilder();
     };
-    $('rt-del').onclick = () => { const b = $('rt-del'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
-      routines = routines.filter(r => r !== editing); ls.set(KR, routines); closeBuilder(); paintRoutines(); };
+    $('rt-del').onclick = async () => { const b = $('rt-del'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
+      const list = listOf(editing); list.splice(list.indexOf(editing), 1); const err = await saveList(list); if (err) { $('rt-msg').textContent = err; return; } closeBuilder(); };
     // turn the workout you're doing into a routine, or update the routine it came from
-    $('xt-saveroutine').onclick = () => {
+    $('xt-saveroutine').onclick = async () => {
       if (!cur || cur.type !== 'gym' || !cur.exercises.length) { $('xt-rmsg').textContent = 'Add an exercise first.'; return; }
-      const exercises = cur.exercises.map(e => { const first = e.sets.find(s => s.done) || e.sets[0] || {}; return { name: e.name, sets: e.sets.length || 3, reps: first.reps || 0, kg: first.kg || 0 }; });
-      let r = cur.routineId && routines.find(x => x.id === cur.routineId);
-      if (r) { r.exercises = exercises; r.name = cur.title || r.name; $('xt-rmsg').textContent = `Updated “${r.name}”.`; }
-      else { r = { id: newId(), created: Date.now(), name: (cur.title || 'My routine').slice(0, 40), days: [today()], exercises }; routines.push(r); cur.routineId = r.id; save(); $('xt-rmsg').textContent = `Saved as “${r.name}”. It’ll be under Your routines next time.`; }
-      ls.set(KR, routines); paintTrack(); clearTimeout(paintRoutines.t); paintRoutines.t = setTimeout(() => $('xt-rmsg').textContent = '', 4000);
+      const blocks = []; let n = 0;
+      cur.exercises.forEach(e => { const p = e.plan, ex = { name: e.name, sets: e.sets.length || 3, reps: p ? p.reps : String((e.sets.find(s => s.done) || e.sets[0] || {}).reps || 10), cue: p ? p.cue : '', swap: p ? p.swap : '' };
+        const prev = blocks[blocks.length - 1];
+        if (p && prev && prev.key === p.block) prev.exercises.push(ex);
+        else blocks.push({ key: p ? p.block : 'x' + n, tag: p ? p.block : String(++n), title: p ? p.title : e.name, rest: p ? p.rest : 90, restText: p ? p.restText : 'Rest about 90 seconds between sets.', exercises: [ex] }); });
+      blocks.forEach(b => delete b.key);
+      const mineList = owner() ? mainR : routines;
+      let r = cur.routineId && mineList.find(x => x.id === cur.routineId);
+      if (r) { r.blocks = blocks; r.name = cur.title || r.name; }
+      else { r = { id: newId(), created: Date.now(), name: (cur.title || 'My routine').slice(0, 40), focus: '', days: [today()], bodyweight: false, warmup: cur.warmup || [], blocks }; mineList.push(r); cur.routineId = r.id; save(); }
+      const err = await saveList(mineList);
+      $('xt-rmsg').textContent = err || `Saved as “${r.name}”. It’s under ${owner() ? 'Your routines' : 'Your routines'} now.`;
+      paintTrack(); clearTimeout(paintRoutines.t); paintRoutines.t = setTimeout(() => $('xt-rmsg').textContent = '', 4000);
     };
 
     // ---------- training log: what you did on which day, a week at a time ----------
@@ -581,7 +623,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     $('lg-next').onclick = () => { if (weekOff < 0) { weekOff++; openDay = null; paintLog(); } };
 
     // ---------- Hridal signs in (same password as the study room) ----------
-    function hostUI() { const on = !!key; $('xh-open').hidden = on; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
+    function hostUI() { const on = !!key; paintRoutines(); if (on) loadMain(); $('xh-open').hidden = on; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
       $('xt-head').textContent = on ? 'My tracker' : 'Track your own workout'; liveNote(); if (data && data.enabled) paintRecent(); }
     function signOut(msg) { key = ''; hostUI(); $('xh-msg').textContent = msg || ''; }
     $('xh-share').checked = ls.get('hridal.ex.share', true);
@@ -594,7 +636,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       else $('xh-msg').textContent = r.error || 'Couldn’t sign in.';
     };
     $('xh-out').onclick = async () => { await window.hridalAuth.logout(); signOut(); };
-    hostUI(); paintTrack();
+    hostUI(); paintTrack(); loadMain();
     Promise.all([window.hridalAuth.status(), call().catch(closed)]).then(([on]) => { if (on) { key = 'signed-in'; hostUI(); } if (host() && cur && !(data && data.live)) pushLive(); liveNote(); });
   })();
   </script>
