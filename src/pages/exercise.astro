@@ -7,8 +7,8 @@ const library = [
   'Lat pulldown', 'Pull-up', 'Assisted pull-up', 'Seated cable row', 'Chest-supported row', 'Dumbbell row', 'Deadlift', 'Face pull',
   'Back squat', 'Goblet squat', 'Leg press', 'Romanian deadlift', 'Hip thrust', 'Bulgarian split squat', 'Walking lunge', 'Seated leg curl', 'Leg curl', 'Leg extension', 'Calf raise', 'Hip abduction machine',
   'Overhead press', 'Dumbbell shoulder press', 'Seated dumbbell shoulder press', 'Lateral raise', 'Rear delt fly',
-  'Bicep curl', 'Incline dumbbell curl', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
-  'Plank (seconds)', 'Side plank (seconds)', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
+  'Bicep curl', 'Incline dumbbell curl', 'Bench dip', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
+  'Plank (seconds)', 'Side plank (seconds)', 'Pallof press', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
   'Treadmill (minutes)', 'Rowing machine (minutes)', 'Exercise bike (minutes)', 'Stair climber (minutes)',
 ];
 const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
@@ -487,26 +487,34 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     // this week (from Monday), counted from your own finished workouts
     const weekFrom = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today()); return d.getTime(); };
     const doneThisWeek = r => hist.filter(w => w.routineId === r.id && (w.endedAt || w.startedAt) >= weekFrom()).length;
+    // Routines with the same group (Full body A and B) share one weekly target and count together.
+    const membersOf = r => r.group ? mainR.filter(x => x.group === r.group) : [r];
+    const groupDone = r => membersOf(r).reduce((a, x) => a + doneThisWeek(x), 0);
+    const groupName = r => r.group ? r.name.replace(/\s+[A-Z]$/, '') : r.name.replace(/ (session|day)$/i, '');
     const climbsThisWeek = () => hist.filter(w => w.type === 'climb' && (w.endedAt || w.startedAt) >= weekFrom()).length;
     // Up next: whatever is furthest behind this week. After a heavy session today or yesterday, a lighter one comes first.
     function upNext() {
-      const left = mainR.filter(r => perWeekOf(r) > doneThisWeek(r));
-      if (!left.length) return null;
+      // one entry per group (or per routine), behind its weekly target
+      const seen = new Set(), heads = [];
+      mainR.forEach(r => { const key = r.group || r.id; if (seen.has(key) || !(perWeekOf(r) > groupDone(r))) return; seen.add(key); heads.push(r); });
+      if (!heads.length) return null;
       const lastHeavy = hist.find(w => w.type === 'gym' && !(mainR.concat(routines).find(r => r.id === w.routineId) || {}).bodyweight);
       const tired = lastHeavy && Date.now() - lastHeavy.endedAt < 30 * 3600e3;
-      const score = r => (perWeekOf(r) - doneThisWeek(r)) / perWeekOf(r) + (tired && !r.bodyweight ? -1 : 0);
-      return left.slice().sort((a, b) => score(b) - score(a) || ((runsAt(a)) - (runsAt(b))))[0];
+      const score = r => (perWeekOf(r) - groupDone(r)) / perWeekOf(r) + (tired && !r.bodyweight ? -1 : 0);
+      const best = heads.slice().sort((a, b) => score(b) - score(a))[0];
+      // within a group, whichever was done least recently (so A and B alternate)
+      return membersOf(best).slice().sort((a, b) => runsAt(a) - runsAt(b))[0];
     }
     const runsAt = r => { const w = hist.find(x => x.routineId === r.id); return w ? w.endedAt : 0; };
 
     function tile(r, ref) {
-      const k = kindOf(r), pw = perWeekOf(r), done = doneThisWeek(r);
+      const k = kindOf(r), pw = perWeekOf(r), done = groupDone(r), others = membersOf(r).filter(x => x !== r);
       return `<button type="button" class="rtile k-${k}${sel === ref ? ' sel' : ''}" data-sel="${ref}" aria-expanded="${sel === ref}">
         <span class="rtl-art">${icon(k)}</span>
         ${pw ? `<span class="rtl-ring">${ring(done, pw, 40)}<i>${done}/${pw}</i></span>` : ''}
         <b>${esc(r.name)}</b>
         <span class="rtl-meta">${minutesOf(r)} min, ${exCount(r)} exercises</span>
-        <span class="rtl-freq">${pw ? (pw === 1 ? 'Once a week' : `${pw}× a week`) : 'Whenever you like'}</span>
+        <span class="rtl-freq">${others.length ? `Alternates with ${esc(others.map(x => x.name.split(' ').pop()).join(', '))}` : pw ? (pw === 1 ? 'Once a week' : `${pw}× a week`) : 'Whenever you like'}</span>
       </button>`;
     }
     function detail(r, ref, mode) {
@@ -532,7 +540,9 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('rt-title').textContent = me ? 'Your routines' : 'Hridal’s routines';
       $('rt-mine-wrap').hidden = me;
       // this week's rings
-      const items = mainR.filter(r => perWeekOf(r) > 0).map(r => ({ name: r.name.replace(/ (session|day)$/i, '').replace(/-/g, ' '), k: kindOf(r), done: doneThisWeek(r), target: perWeekOf(r) }));
+      const seenG = new Set(), items = [];
+      mainR.filter(r => perWeekOf(r) > 0).forEach(r => { const key = r.group || r.id; if (seenG.has(key)) return; seenG.add(key);
+        items.push({ name: groupName(r).replace(/-/g, ' '), k: kindOf(r), done: groupDone(r), target: perWeekOf(r) }); });
       if (climbsPerWeek) items.push({ name: 'Climb', k: 'climb', done: climbsThisWeek(), target: climbsPerWeek });
       const all = items.length && items.every(i => i.done >= i.target);
       $('wk').innerHTML = me && items.length ? `<div class="wk-head"><b>This week</b>${all ? '<span>Everything done. Anything else is a bonus.</span>' : ''}</div>
@@ -540,8 +550,8 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       // up next (only for Hridal, from her own week)
       const nx = me ? upNext() : null, trainedToday = hist.some(w => w.type === 'gym' && new Date(w.endedAt).toDateString() === new Date().toDateString());
       const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
-      if (nx) { const ref = 'm:' + nx.id, k = kindOf(nx), d = doneThisWeek(nx), pw = perWeekOf(nx);
-        $('nx').innerHTML = `<div class="nx-card k-${k}"><span class="nx-art">${icon(k)}</span><div class="nx-txt"><b>${trainedToday ? 'Next time' : 'Next up'}: ${esc(nx.name)}</b><span>About ${minutesOf(nx)} minutes and ${exCount(nx)} exercises, your ${nth[d] || (d + 1) + 'th'} of ${pw} this week.</span></div>
+      if (nx) { const ref = 'm:' + nx.id, k = kindOf(nx), d = groupDone(nx), pw = perWeekOf(nx);
+        $('nx').innerHTML = `<div class="nx-card k-${k}"><span class="nx-art">${icon(k)}</span><div class="nx-txt"><b>${trainedToday ? 'Next time' : 'Next up'}: ${esc(nx.name)}</b><span>About ${minutesOf(nx)} minutes and ${exCount(nx)} exercises, your ${nth[d] || (d + 1) + 'th'}${nx.group ? ' ' : ''}${nx.group ? groupName(nx).toLowerCase() + ' session' : ''} of ${pw} this week.</span></div>
           <div class="nx-btns"><button class="btn nx-go" type="button" data-go="${ref}">Start</button><button class="link-btn" type="button" data-sel="${ref}">See exercises</button></div></div>`; }
       else $('nx').innerHTML = me && items.length ? `<div class="nx-card done"><span class="nx-art">${icon('custom')}</span><div class="nx-txt"><b>Week done</b><span>Every target hit. Rest, climb, or pick anything below for a bonus session.</span></div></div>` : '';
       $('rt-main').innerHTML = grid(mainR, 'm', me ? 'edit' : 'copy', me ? 'New routine' : '');
@@ -554,7 +564,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       wrap.querySelectorAll('[data-new]').forEach(b => b.onclick = () => openBuilder(null));
       wrap.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBuilder(find(b.dataset.edit)));
       wrap.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
-        const src = find(b.dataset.copy), copy = JSON.parse(JSON.stringify(src)); copy.id = newId(); copy.created = Date.now();
+        const src = find(b.dataset.copy), copy = JSON.parse(JSON.stringify(src)); copy.id = newId(); copy.created = Date.now(); copy.group = '';
         routines.push(copy); ls.set(KR, routines); sel = 'y:' + copy.id; paintRoutines(); openBuilder(copy);
         $('rt-msg').textContent = 'Copied. Change anything you like, then save.';
       });

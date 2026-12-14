@@ -17,7 +17,7 @@ const days = (d: unknown) => [...new Set((Array.isArray(d) ? d : []).map(x => +x
 export function tidyRoutine(r: any) {
   return {
     id: clean(r?.id, 24).replace(/[^a-z0-9-]/gi, '') || 'r' + Date.now().toString(36),
-    name: clean(r?.name, 40) || 'Routine', focus: clean(r?.focus, 80), bodyweight: !!r?.bodyweight,
+    name: clean(r?.name, 40) || 'Routine', focus: clean(r?.focus, 80), bodyweight: !!r?.bodyweight, group: clean(r?.group, 20),
     perWeek: num(r?.perWeek ?? (Array.isArray(r?.days) ? r.days.length : 0), 0, 7, 0),
     warmup: (Array.isArray(r?.warmup) ? r.warmup : []).map((w: unknown) => clean(w, 200)).filter(Boolean).slice(0, 6),
     blocks: (Array.isArray(r?.blocks) ? r.blocks : []).slice(0, 15).map((b: any) => ({
