@@ -70,39 +70,46 @@ const fullB: Session = {
 };
 
 const core: Session = {
-  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 25, focus: 'At home with a mat and light dumbbells. Deep core, tight waist and toned arms.',
+  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 35, focus: 'At home with a mat and light dumbbells. Deep core, posture, a tight waist and toned arms.',
   warmup: [
     '1 minute of cat-cow on all fours, moving slowly with your breath.',
-    '10 pelvic tilts lying on your back, then 5 slow roll-downs from standing.',
+    'Lying on your back, 5 slow breaths: breathe out fully and feel your lower belly draw in towards your spine. That’s your deep core, and every exercise starts with it.',
+    '10 pelvic tilts, then 5 slow roll-downs from standing.',
   ],
-  // Straight sets: every set of one exercise, then the next. Slow and controlled beats fast.
+  // Straight sets, in four parts: deep core, posture and spine, waist, then arms.
   blocks: [
-    { tag: '1', title: 'The hundred', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
-      { name: 'Pilates hundred', sets: 2, reps: '100', cue: 'Count arm pumps. Head and shoulders lifted, lower back pressed into the mat, legs at tabletop or straight if that’s easy. Breathe in for 5 pumps, out for 5.' },
+    { tag: '1', title: 'Deep core: the hundred', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Pilates hundred', sets: 2, reps: '100', cue: 'Count arm pumps. Head and shoulders lifted, lower back pressed into the mat, belly drawn in. Breathe in for 5 pumps, out for 5.' },
     ] },
-    { tag: '2', title: 'Dead bug', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
-      { name: 'Dead bug', sets: 3, reps: '8 each side', cue: 'Lower back pressed into the mat the whole time. Breathe out as you slowly reach your opposite arm and leg away.' },
+    { tag: '2', title: 'Deep core: dead bug', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Dead bug', sets: 3, reps: '8 each side', cue: 'Breathe out as you slowly reach your opposite arm and leg away, keeping your lower back glued to the mat. Trains the deep muscle that flattens your stomach from the inside.' },
     ] },
-    { tag: '3', title: 'Roll-up', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
-      { name: 'Pilates roll-up', sets: 2, reps: '6–8', cue: 'Roll up one bone at a time, reach for your toes, then roll back down slowly. Bend your knees or hold your thighs if it’s hard.' },
+    { tag: '3', title: 'Deep core: bird dog', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Bird dog', sets: 2, reps: '8 each side', cue: 'On all fours, reach your opposite arm and leg long and hold for 2 seconds without your hips tipping. Deep core and the muscles along your spine together.' },
     ] },
-    { tag: '4', title: 'Single-leg stretch', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
-      { name: 'Pilates single-leg stretch', sets: 2, reps: '10 each side', cue: 'Head and shoulders lifted. Hug one knee in while the other leg reaches long, then switch. Keep your middle still.' },
+    { tag: '4', title: 'Posture: roll-up', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Pilates roll-up', sets: 2, reps: '6–8', cue: 'Roll up one bone at a time, reach for your toes, then roll down slowly. Keeps your spine supple so you sit and stand tall. Bend your knees if it’s hard.' },
     ] },
-    { tag: '5', title: 'Side plank', rest: 30, restText: 'Do both sides, then rest about 30 seconds.', exercises: [
-      { name: 'Side plank (seconds)', sets: 2, reps: '20–40 each side', cue: 'Hips high and stacked, straight line from head to feet. Works the sides of your waist. Drop to your knees if you need to.' },
+    { tag: '5', title: 'Posture: swimming', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Swimming', sets: 2, reps: '20 kicks', cue: 'Face down, arms long overhead. Lift your arms, chest and legs just off the mat and flutter opposite arm and leg, long and low. Strengthens the muscles that hold you upright.' },
     ] },
-    { tag: '6', title: 'Push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
-      { name: 'Push-up', sets: 3, reps: '8–12', cue: 'On your knees or toes. Elbows close to your body, body in a straight line, lower slowly. Tones chest, shoulders and the backs of your arms.' },
+    { tag: '6', title: 'Posture: Y and T raise', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Prone Y-T raise', sets: 2, reps: '8 of each', cue: 'Face down, forehead on a towel. With very light dumbbells or none, lift your arms into a Y, lower, then out to a T. Squeeze your shoulder blades back and down. Undoes the hunch from sitting at a desk.' },
     ] },
-    { tag: '7', title: 'Dumbbell curl', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
-      { name: 'Bicep curl', sets: 3, reps: '12–15', cue: 'Light dumbbells. Elbows pinned to your sides, curl up slowly and lower even slower. Standing or kneeling on the mat.' },
+    { tag: '7', title: 'Posture: glute bridge march', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Glute bridge march', sets: 2, reps: '10 each side', cue: 'Hold a bridge with your hips level and ribs down, then lift one foot at a time. Strong glutes keep your pelvis level, which flattens the lower belly and stops a swayed back.' },
     ] },
-    { tag: '8', title: 'Lying triceps extension', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
-      { name: 'Lying dumbbell triceps extension', sets: 3, reps: '12–15', cue: 'Lie on your back, a dumbbell in each hand, arms straight up. Bend only at the elbows to lower them beside your head, then press back up.' },
+    { tag: '8', title: 'Waist: side plank', rest: 30, restText: 'Do both sides, then rest about 30 seconds.', exercises: [
+      { name: 'Side plank (seconds)', sets: 2, reps: '20–40 each side', cue: 'Hips high and stacked, a straight line from head to feet. Tightens the sides of your waist. Drop to your knees if you need to.' },
     ] },
-    { tag: '9', title: 'Plank shoulder taps', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
-      { name: 'Plank shoulder tap', sets: 2, reps: '10 each side', cue: 'High plank, feet a little wide. Tap the opposite shoulder without letting your hips rock. Core and arms together.' },
+    { tag: '9', title: 'Arms: push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Push-up', sets: 2, reps: '8–12', cue: 'On your knees or toes. Elbows close to your body, ribs down, lower slowly. Tones chest, shoulders and the backs of your arms.' },
+    ] },
+    { tag: '10', title: 'Arms: dumbbell curl', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Bicep curl', sets: 3, reps: '12–15', cue: 'Light dumbbells. Elbows pinned to your sides, curl up slowly and lower even slower. Stand tall with your shoulders back.' },
+    ] },
+    { tag: '11', title: 'Arms: lying triceps extension', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Lying dumbbell triceps extension', sets: 3, reps: '12–15', cue: 'On your back, a dumbbell in each hand, arms straight up. Bend only at the elbows to lower them beside your head, then press back up.' },
     ] },
   ],
 };
@@ -180,6 +187,7 @@ export const plan = {
     { t: 'The look you’re after', d: 'Long, lean legs and a lifted bum, a tight waist, slim shoulders and toned arms. So most of the work goes to glutes and legs, arms use lighter weights for more reps, and the back work is rows and face pulls for posture.' },
     { t: 'Tight, not wide', d: 'There are no lateral raises or lat pulldowns, which widen the shoulders and upper back. Rows and face pulls tighten the middle of your back and pull your shoulders back, which makes you look taller and slimmer.' },
     { t: 'Flat stomach', d: 'No exercise burns fat from one spot. Cable crunches and the Pallof press build the muscle underneath, mat Pilates trains the deep core that holds your waist in, and good posture does the rest. Skip heavy weighted side bends, which can thicken the waist.' },
+    { t: 'Posture', d: 'How you hold yourself changes how you look as much as any muscle. Through the day: ribs down, shoulders gently back and down, chin slightly tucked, weight even on both feet. The swimming, Y and T raises, rows and face pulls build the strength to hold it without thinking.' },
     { t: 'Toned, not bulky', d: 'Looking bulky takes years of heavy training while eating far more than you need. This builds firm, defined muscle. Eat enough to fuel it, especially protein, because the toned look comes from muscle, not from eating less.' },
     { t: 'Straight sets', d: 'Do every set of one exercise before moving to the next, resting between sets. Big lifts come first, while you’re fresh.' },
     { t: 'How hard', d: 'Finish each set with 1 or 2 reps still in you. On arm and ab exercises the last set can go to failure.' },

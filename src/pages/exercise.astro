@@ -8,7 +8,7 @@ const library = [
   'Back squat', 'Goblet squat', 'Leg press', 'Romanian deadlift', 'Hip thrust', 'Bulgarian split squat', 'Walking lunge', 'Seated leg curl', 'Leg curl', 'Leg extension', 'Calf raise', 'Hip abduction machine',
   'Overhead press', 'Dumbbell shoulder press', 'Seated dumbbell shoulder press', 'Lateral raise', 'Rear delt fly',
   'Bicep curl', 'Incline dumbbell curl', 'Lying dumbbell triceps extension', 'Bench dip', 'Narrow triceps push-up', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
-  'Plank (seconds)', 'Side plank (seconds)', 'Pallof press', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Plank shoulder tap', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
+  'Plank (seconds)', 'Side plank (seconds)', 'Pallof press', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Swimming', 'Prone Y-T raise', 'Plank shoulder tap', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
   'Treadmill (minutes)', 'Rowing machine (minutes)', 'Exercise bike (minutes)', 'Stair climber (minutes)',
 ];
 const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
@@ -442,7 +442,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     const nums = r => (String(r).match(/\d+/g) || ['0']).map(Number);
     const topOf = r => { const n = nums(r); return n[n.length - 1]; }, bottomOf = r => nums(r)[0];
     // moves done with your own body weight: no kg box
-    const NO_KG = /pilates|dead bug|bird dog|push-up|plank|shoulder tap|glute bridge march|bench dip|dips\b|pull-up(?! assisted)/i;
+    const NO_KG = /pilates|dead bug|bird dog|push-up|plank|shoulder tap|glute bridge march|swimming|bench dip|dips\b/i;
     const restWords = s => s <= 90 ? `${s} seconds` : `${(Math.round(s / 30) / 2).toString().replace('.5', '½')} minutes`;
     const minutesOf = r => { let t = 0; const light = r.bodyweight || kindOf(r) === 'core'; r.blocks.forEach(b => b.exercises.forEach(x => t += x.sets * ((b.rest || 60) + (light ? 30 : 40)) + (light ? 15 : 90))); return Math.max(5, Math.round((t / 60 + (r.warmup && r.warmup.length ? 5 : 0)) / 5) * 5); };
     // older simple routines (a list of exercises) become the same shape as Hridal's
