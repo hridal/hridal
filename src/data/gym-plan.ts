@@ -70,31 +70,36 @@ const fullB: Session = {
 };
 
 const core: Session = {
-  id: 'plan-core', name: 'Core and Pilates', short: 'Core', minutes: 20, focus: 'Deep core, posture and Pilates arms. Just a mat.',
+  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 20, focus: 'At home on a mat, no equipment. Deep core, tight waist and toned arms.',
   warmup: [
     '1 minute of cat-cow on all fours, moving slowly with your breath.',
     '10 pelvic tilts lying on your back, then 5 slow roll-downs from standing.',
   ],
+  // Straight sets: every set of one exercise, then the next. Slow and controlled beats fast.
   blocks: [
-    { tag: 'A', title: 'Round A', rest: 30, restText: 'Go from one to the next, then rest about 30 seconds. Two rounds.', exercises: [
-      { name: 'Dead bug', sets: 2, reps: '8 each side', cue: 'Lower back pressed into the mat the whole time. Breathe out as you reach your opposite arm and leg away.' },
-      { name: 'Side plank (seconds)', sets: 2, reps: '20–40', cue: 'Each side. Hips high and stacked, in a straight line from head to feet. Drop to your knees if you need to.' },
+    { tag: '1', title: 'The hundred', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Pilates hundred', sets: 2, reps: '100', cue: 'Count arm pumps. Head and shoulders lifted, lower back pressed into the mat, legs at tabletop or straight if that’s easy. Breathe in for 5 pumps, out for 5.' },
     ] },
-    { tag: 'B', title: 'Round B', rest: 30, restText: 'Go from one to the next, then rest about 30 seconds. Two rounds.', exercises: [
-      { name: 'Pilates hundred', sets: 2, reps: '50–100', cue: 'Count arm pumps. Head and shoulders lifted, legs bent at tabletop or straight if it’s easy. Breathe in for 5 pumps, out for 5.' },
-      { name: 'Glute bridge march', sets: 2, reps: '10 each side', cue: 'Hold the bridge with your hips level and lift one foot at a time, slowly.' },
+    { tag: '2', title: 'Dead bug', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Dead bug', sets: 3, reps: '8 each side', cue: 'Lower back pressed into the mat the whole time. Breathe out as you slowly reach your opposite arm and leg away.' },
     ] },
-    { tag: 'C', title: 'Round C', rest: 30, restText: 'Go from one to the next, then rest about 30 seconds. Two rounds.', exercises: [
-      { name: 'Pilates single-leg stretch', sets: 2, reps: '10 each side', cue: 'Head and shoulders lifted. Hug one knee in while the other leg reaches long, then switch.' },
-      { name: 'Bird dog', sets: 2, reps: '8 each side', cue: 'Reach your opposite arm and leg long and pause for 2 seconds without your hips tipping.' },
+    { tag: '3', title: 'Roll-up', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Pilates roll-up', sets: 2, reps: '6–8', cue: 'Roll up one bone at a time, reach for your toes, then roll back down slowly. Bend your knees or hold your thighs if it’s hard.' },
     ] },
-    { tag: 'D', title: 'Arms', rest: 30, restText: 'Go from one to the next, then rest about 30 seconds. Two rounds.', exercises: [
-      { name: 'Push-up', sets: 2, reps: '8–12', cue: 'On your knees or toes. Elbows tucked in close, body in a straight line. Lower slowly.' },
-      { name: 'Bench dip', sets: 2, reps: '10–15', cue: 'Hands on a bench or chair behind you, knees bent. Lower until your elbows are at 90°, then press up.' },
+    { tag: '4', title: 'Single-leg stretch', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Pilates single-leg stretch', sets: 2, reps: '10 each side', cue: 'Head and shoulders lifted. Hug one knee in while the other leg reaches long, then switch. Keep your middle still.' },
     ] },
-    { tag: 'E', title: 'To finish', rest: 30, restText: 'One or two rounds.', exercises: [
-      { name: 'Pilates roll-up', sets: 2, reps: '5–8', cue: 'Roll up one bone at a time, then roll back down slowly. Bend your knees or hold your thighs if it’s hard.' },
-      { name: 'Plank (seconds)', sets: 2, reps: '30–45', cue: 'Squeeze your glutes and pull your belly button in. Stop when your hips start to sag.' },
+    { tag: '5', title: 'Side plank', rest: 30, restText: 'Do both sides, then rest about 30 seconds.', exercises: [
+      { name: 'Side plank (seconds)', sets: 2, reps: '20–40 each side', cue: 'Hips high and stacked, straight line from head to feet. Works the sides of your waist. Drop to your knees if you need to.' },
+    ] },
+    { tag: '6', title: 'Push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Push-up', sets: 3, reps: '8–12', cue: 'On your knees or toes. Elbows close to your body, body in a straight line, lower slowly. Tones chest, shoulders and the backs of your arms.' },
+    ] },
+    { tag: '7', title: 'Narrow triceps push-up', rest: 45, restText: 'Rest about 45 seconds between sets.', exercises: [
+      { name: 'Narrow triceps push-up', sets: 2, reps: '6–10', cue: 'Hands under your shoulders, elbows brushing your sides as you lower. On your knees is fine. The best no-equipment move for the backs of the arms.' },
+    ] },
+    { tag: '8', title: 'Plank shoulder taps', rest: 30, restText: 'Rest about 30 seconds between sets.', exercises: [
+      { name: 'Plank shoulder tap', sets: 2, reps: '10 each side', cue: 'High plank, feet a little wide. Tap the opposite shoulder without letting your hips rock. Core and arms together.' },
     ] },
   ],
 };
@@ -168,10 +173,10 @@ export const plan = {
   sessions: [fullA, fullB, core, lower, upper],
   // Short notes shown under "How it works".
   notes: [
-    { t: 'Your week', d: 'Full body three times, alternating A and B, so one week is A, B, A and the next is B, A, B. Core and Pilates twice, and one climb. Any days that suit you; Up next tells you which is due.' },
+    { t: 'Your week', d: 'Full body three times, alternating A and B, so one week is A, B, A and the next is B, A, B. mat Pilates twice, and one climb. Any days that suit you; Up next tells you which is due.' },
     { t: 'The look you’re after', d: 'Long, lean legs and a lifted bum, a tight waist, slim shoulders and toned arms. So most of the work goes to glutes and legs, arms use lighter weights for more reps, and the back work is rows and face pulls for posture.' },
     { t: 'Tight, not wide', d: 'There are no lateral raises or lat pulldowns, which widen the shoulders and upper back. Rows and face pulls tighten the middle of your back and pull your shoulders back, which makes you look taller and slimmer.' },
-    { t: 'Flat stomach', d: 'No exercise burns fat from one spot. Cable crunches and the Pallof press build the muscle underneath, Pilates trains the deep core that holds your waist in, and good posture does the rest. Skip heavy weighted side bends, which can thicken the waist.' },
+    { t: 'Flat stomach', d: 'No exercise burns fat from one spot. Cable crunches and the Pallof press build the muscle underneath, mat Pilates trains the deep core that holds your waist in, and good posture does the rest. Skip heavy weighted side bends, which can thicken the waist.' },
     { t: 'Toned, not bulky', d: 'Looking bulky takes years of heavy training while eating far more than you need. This builds firm, defined muscle. Eat enough to fuel it, especially protein, because the toned look comes from muscle, not from eating less.' },
     { t: 'Straight sets', d: 'Do every set of one exercise before moving to the next, resting between sets. Big lifts come first, while you’re fresh.' },
     { t: 'How hard', d: 'Finish each set with 1 or 2 reps still in you. On arm and ab exercises the last set can go to failure.' },
