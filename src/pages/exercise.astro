@@ -196,7 +196,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function bodyHTML(w) {
       if (w.type === 'climb') return w.climbs.length ? `<div class="xb-climbs">${w.climbs.map(c => `<span class="gpill ${c.result}${c.pb ? ' pb' : ''}">${c.grade}${c.result === 'flash' ? ' ⚡' : c.result === 'project' ? ' …' : ''}${c.pb ? ' 🏆' : ''}</span>`).join('')}</div>` : '<p class="xl-empty">Warming up.</p>';
       return w.exercises.length ? `<ul class="xb-ex">${w.exercises.map(e => { const d = e.sets.filter(s => s.done); const u = unit(e.name);
-        return `<li><b>${esc(e.name.replace(/ \((seconds|minutes)\)/i, ''))}</b><span>${d.length ? d.map(s => (u === 'reps' ? (s.kg ? `${s.kg}kg × ${s.reps}` : `${s.reps} reps`) : `${s.reps}${u}`) + (s.pb ? ' <em class="pbt">🏆 PB</em>' : '')).join(' · ') : 'up next'}</span></li>`; }).join('')}</ul>` : '<p class="xl-empty">Warming up.</p>';
+        return `<li><b>${esc(e.name.replace(/ \((seconds|minutes)\)/i, ''))}</b><span>${d.length ? d.map(s => (u === 'reps' ? (s.kg ? `${s.kg}kg × ${s.reps}` : `${s.reps} reps`) : `${s.reps}${u}`) + (s.pb ? ' <em class="pbt">🏆 PB</em>' : '')).join(', ') : 'up next'}</span></li>`; }).join('')}</ul>` : '<p class="xl-empty">Warming up.</p>';
     }
 
     // ---------- the public side: what Hridal is doing ----------
@@ -241,7 +241,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       const pbs = month.reduce((a, w) => a + (sum(w).pbs || 0), 0);
       $('xr-stats').innerHTML = stat(month.length, 'sessions in the last 30 days') + (pbs ? stat(pbs + ' 🏆', 'personal bests') : '') + stat(climbs.length, 'climbing sessions') + stat(gyms.length, 'gym sessions') + (top >= 0 ? stat(GR[top], 'hardest send') : '') + (vol ? stat(kg(vol), 'lifted') : '');
       $('xr-list').innerHTML = h.slice(0, 6).map(w => { const r = w.reacts || {}; const got = (r.wave || 0) + (r.cheer || 0);
-        return `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title || typeName(w))}</b><span class="xr-line">${sum(w).line}${w.endedAt ? `, ${dur(w.endedAt - w.startedAt)}` : ''}</span><time>${ago(w.endedAt || w.startedAt)}${got ? ` · ${got} 👋` : ''}</time>${key ? `<button class="x xr-del" type="button" data-pub="${esc(w.id)}" aria-label="Delete ${esc(w.title || typeName(w))}">×</button>` : ''}</li>`; }).join('');
+        return `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title || typeName(w))}</b><span class="xr-line">${sum(w).line}${w.endedAt ? `, ${dur(w.endedAt - w.startedAt)}` : ''}</span><time>${ago(w.endedAt || w.startedAt)}${got ? `, ${got} 👋` : ''}</time>${key ? `<button class="x xr-del" type="button" data-pub="${esc(w.id)}" aria-label="Delete ${esc(w.title || typeName(w))}">×</button>` : ''}</li>`; }).join('');
       // Signed in: Hridal can delete a session from the public list (tap × twice to confirm).
       $('xr-list').classList.toggle('can-del', !!key);
       $('xr-list').querySelectorAll('[data-pub]').forEach(b => b.onclick = async () => {
@@ -350,7 +350,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('xt-exercises').innerHTML = warm + cur.exercises.map((e, i) => { const u = unit(e.name), last = lastTime(e.name), p = e.plan;
         const head = p && (i === 0 || !cur.exercises[i - 1].plan || cur.exercises[i - 1].plan.block !== p.block) ? `<div class="xe-block"><b>${esc(p.title)}</b><span>${esc(p.restText)}</span></div>` : '';
         return `${head}<div class="xt-exercise${p ? ' planned' : ''}" data-e="${i}">
-          <div class="xe-head">${p ? `<span class="pc-tag">${esc(p.tag)}</span>` : ''}<b>${esc(e.name)}</b>${p ? `<span class="xe-target">${e.sets.length} × ${esc(p.reps)}</span>` : ''}<button class="x" type="button" data-rm="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
+          <div class="xe-head">${p ? `<span class="pc-tag">${esc(p.tag)}</span>` : ''}<b>${esc(e.name.replace(/ \((seconds|minutes)\)/i, ''))}</b>${p ? `<span class="xe-target">${e.sets.length} × ${esc(p.reps)}</span>` : ''}<button class="x" type="button" data-rm="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
           ${p ? `<p class="xe-cue">${esc(p.cue)}${p.swap ? ` <span>Busy? Use ${esc(p.swap.charAt(0).toLowerCase() + p.swap.slice(1))}.</span>` : ''}</p>` : ''}
           ${p ? aim(e) : ''}
           ${last ? `<p class="xe-last">Last time: ${last.map(s => u === 'reps' ? (s.kg ? `${s.kg}kg × ${s.reps}` : `${s.reps}`) : `${s.reps}${u}`).join(', ')}</p>` : ''}
@@ -477,7 +477,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         <span class="rtl-art">${icon(k)}</span>
         ${pw ? `<span class="rtl-ring">${ring(done, pw, 40)}<i>${done}/${pw}</i></span>` : ''}
         <b>${esc(r.name)}</b>
-        <span class="rtl-meta">${minutesOf(r)} min · ${exCount(r)} exercises</span>
+        <span class="rtl-meta">${minutesOf(r)} min, ${exCount(r)} exercises</span>
         <span class="rtl-freq">${pw ? (pw === 1 ? 'Once a week' : `${pw}× a week`) : 'Whenever you like'}</span>
       </button>`;
     }
@@ -507,14 +507,15 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       const items = mainR.filter(r => perWeekOf(r) > 0).map(r => ({ name: r.name.replace(/ (session|day)$/i, '').replace(/-/g, ' '), k: kindOf(r), done: doneThisWeek(r), target: perWeekOf(r) }));
       if (climbsPerWeek) items.push({ name: 'Climb', k: 'climb', done: climbsThisWeek(), target: climbsPerWeek });
       const all = items.length && items.every(i => i.done >= i.target);
-      $('wk').innerHTML = items.length ? `<div class="wk-head"><b>${me ? 'Your week' : 'This week'}</b><span>${all ? 'All done. Anything else is a bonus.' : me ? 'Any days you like. These fill up as you go.' : 'Hridal’s weekly targets, filled in with your own workouts.'}</span></div>
+      $('wk').innerHTML = me && items.length ? `<div class="wk-head"><b>This week</b>${all ? '<span>Everything done. Anything else is a bonus.</span>' : ''}</div>
         <div class="wk-rings">${items.map(i => `<div class="wk-item k-${i.k}"><span class="wk-ring">${ring(i.done, i.target, 64)}<span class="wk-ico">${icon(i.k)}</span></span><b>${esc(i.name)}</b><em>${i.done} of ${i.target}</em></div>`).join('')}</div>` : '';
-      // up next
-      const nx = upNext(), trainedToday = hist.some(w => w.type === 'gym' && new Date(w.endedAt).toDateString() === new Date().toDateString());
+      // up next (only for Hridal, from her own week)
+      const nx = me ? upNext() : null, trainedToday = hist.some(w => w.type === 'gym' && new Date(w.endedAt).toDateString() === new Date().toDateString());
+      const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
       if (nx) { const ref = 'm:' + nx.id, k = kindOf(nx), d = doneThisWeek(nx), pw = perWeekOf(nx);
-        $('nx').innerHTML = `<div class="nx-card k-${k}"><span class="nx-art">${icon(k)}</span><div class="nx-txt"><p class="nx-kick">${trainedToday ? 'Next time' : 'Up next'}</p><b>${esc(nx.name)}</b><span>About ${minutesOf(nx)} min · ${exCount(nx)} exercises · ${d + 1}${d === 0 ? 'st' : d === 1 ? 'nd' : d === 2 ? 'rd' : 'th'} of ${pw} this week</span></div>
+        $('nx').innerHTML = `<div class="nx-card k-${k}"><span class="nx-art">${icon(k)}</span><div class="nx-txt"><b>${trainedToday ? 'Next time' : 'Next up'}: ${esc(nx.name)}</b><span>About ${minutesOf(nx)} minutes and ${exCount(nx)} exercises, your ${nth[d] || (d + 1) + 'th'} of ${pw} this week.</span></div>
           <div class="nx-btns"><button class="btn nx-go" type="button" data-go="${ref}">Start</button><button class="link-btn" type="button" data-sel="${ref}">See exercises</button></div></div>`; }
-      else $('nx').innerHTML = items.length ? `<div class="nx-card done"><span class="nx-art">${icon('custom')}</span><div class="nx-txt"><p class="nx-kick">Week complete</p><b>Every target hit</b><span>Rest, climb, or pick anything below for a bonus session.</span></div></div>` : '';
+      else $('nx').innerHTML = me && items.length ? `<div class="nx-card done"><span class="nx-art">${icon('custom')}</span><div class="nx-txt"><b>Week done</b><span>Every target hit. Rest, climb, or pick anything below for a bonus session.</span></div></div>` : '';
       $('rt-main').innerHTML = grid(mainR, 'm', me ? 'edit' : 'copy', me ? 'New routine' : '');
       $('rt-mine').innerHTML = grid(routines, 'y', 'edit', 'New routine') + (routines.length ? '' : '<p class="rt-empty">Start one of Hridal’s routines as it is, copy one to change it, or make your own.</p>');
       const wrap = document.querySelector('.rt-wrap');
@@ -654,11 +655,11 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       const prevWs = weekStart(weekOff - 1), prevVol = hist.filter(w => w.type === 'gym' && (w.endedAt || w.startedAt) >= prevWs.getTime() && (w.endedAt || w.startedAt) < ws.getTime()).reduce((a, w) => a + sum(w).vol, 0);
       const bits = [];
       if (inWeek.length) bits.push(`${inWeek.length} workout${inWeek.length === 1 ? '' : 's'}`);
-      if (vol) bits.push(`${kg(vol)} lifted${prevVol ? ` (${vol >= prevVol ? '▲' : '▼'} ${Math.abs(Math.round((vol / prevVol - 1) * 100))}% on the week before)` : ''}`);
+      if (vol) bits.push(`${kg(vol)} lifted${prevVol ? ` (${vol >= prevVol ? 'up' : 'down'} ${Math.abs(Math.round((vol / prevVol - 1) * 100))}% on the week before)` : ''}`);
       if (sets) bits.push(`${sets} sets`);
-      if (climbs.length) { const top = climbs.reduce((a, w) => Math.max(a, GR.indexOf(sum(w).top)), -1); bits.push(`${climbs.length} bouldering session${climbs.length === 1 ? '' : 's'}${top >= 0 ? `, top grade ${GR[top]}` : ''}`); }
+      if (climbs.length) { const top = climbs.reduce((a, w) => Math.max(a, GR.indexOf(sum(w).top)), -1); bits.push(`${climbs.length} bouldering session${climbs.length === 1 ? '' : 's'}${top >= 0 ? ` with a top grade of ${GR[top]}` : ''}`); }
       if (mins) bits.push(dur(mins * 60000) + ' in total');
-      $('lg-total').textContent = bits.length ? bits.join(' · ') : 'Nothing logged this week.';
+      $('lg-total').textContent = bits.length ? (bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0]).replace(/^./, c => c.toUpperCase()) + '.' : 'Nothing logged this week.';
       $('lg-week').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { openDay = openDay === +b.dataset.day ? null : +b.dataset.day; paintLog(); });
       const sel = openDay !== null ? days[openDay] : null;
       $('lg-day').hidden = !sel || !sel.ws.length;
