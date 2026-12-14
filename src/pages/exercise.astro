@@ -145,9 +145,19 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <div class="lg-day" id="lg-day" hidden></div>
           </div>
 
+          <!-- progress: one exercise over time -->
+          <div class="xt-prog" id="xt-prog" hidden>
+            <div class="lg-head"><h4>Progress</h4><select class="pg-pick" id="pg-ex" aria-label="Exercise"></select></div>
+            <div class="pg-metric" id="pg-metric" role="group" aria-label="What to show"></div>
+            <div class="pg-stats" id="pg-stats"></div>
+            <div class="pg-chart" id="pg-chart"></div>
+            <details class="pg-more"><summary>Every session</summary><ol class="pg-hist" id="pg-hist"></ol></details>
+          </div>
+
           <div class="xt-history" id="xt-history" hidden>
             <h4>Your past workouts</h4>
             <ul id="xt-hist"></ul>
+            <button class="link-btn xh-all" type="button" id="xh-all" hidden></button>
           </div>
         </div>
 
@@ -333,8 +343,13 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function paintTrack() {
       $('xt-idle').hidden = !!cur; $('xt-active').hidden = !cur;
       $('xt-history').hidden = !hist.length;
-      $('xt-hist').innerHTML = hist.slice(0, 8).map((w, i) => `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${ago(w.endedAt)}</time><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button></li>`).join('');
-      $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { hist.splice(+b.dataset.del, 1); ls.set(KH, hist); paintTrack(); });
+      // every finished workout is kept; tap one to see exactly what you did
+      const shown = histAll ? hist : hist.slice(0, 8);
+      $('xt-hist').innerHTML = shown.map((w, i) => `<li class="${openW === w.id ? 'open' : ''}"><button type="button" class="xr-open" data-openw="${esc(w.id)}" aria-expanded="${openW === w.id}"><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${new Date(w.endedAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</time></button><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button>${openW === w.id ? `<div class="xr-body">${bodyHTML(w)}</div>` : ''}</li>`).join('');
+      $('xh-all').hidden = hist.length <= 8; $('xh-all').textContent = histAll ? 'Show fewer' : `Show all ${hist.length} workouts`;
+      $('xt-hist').querySelectorAll('[data-openw]').forEach(b => b.onclick = () => { openW = openW === b.dataset.openw ? null : b.dataset.openw; paintTrack(); });
+      $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const w = shown[+b.dataset.del]; hist.splice(hist.indexOf(w), 1); ls.set(KH, hist); paintTrack(); });
+      paintProgress();
       paintRoutines(); paintLog();
       $('xt-saveroutine').hidden = !cur || cur.type !== 'gym';
       if (cur) $('xt-saveroutine').textContent = cur.routineId && (owner() ? mainR : routines).some(r => r.id === cur.routineId) ? 'Update this routine' : 'Save as a routine';
@@ -631,6 +646,62 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('xt-rmsg').textContent = err || `Saved as “${r.name}”. It’s under ${owner() ? 'Your routines' : 'Your routines'} now.`;
       paintTrack(); clearTimeout(paintRoutines.t); paintRoutines.t = setTimeout(() => $('xt-rmsg').textContent = '', 4000);
     };
+
+    // ---------- progress: one exercise over time ----------
+    let histAll = false, openW = null, pgEx = ls.get('hridal.ex.pg', ''), pgMetric = 'top';
+    $('xh-all').onclick = () => { histAll = !histAll; paintTrack(); };
+    // each finished session that included this exercise, oldest first
+    function sessionsOf(name) {
+      const n = name.toLowerCase(), out = [];
+      hist.slice().reverse().forEach(w => (w.exercises || []).forEach(e => { if (e.name.toLowerCase() !== n) return;
+        const d = e.sets.filter(s => s.done && s.reps > 0); if (!d.length) return;
+        const top = d.reduce((a, s) => s.kg > a.kg || (s.kg === a.kg && s.reps > a.reps) ? s : a, d[0]);
+        out.push({ t: w.endedAt || w.startedAt, sets: d, top, vol: d.reduce((a, s) => a + s.kg * s.reps, 0), reps: Math.max(...d.map(s => s.reps)), total: d.reduce((a, s) => a + s.reps, 0), pb: d.some(s => s.pb) }); }));
+      return out;
+    }
+    function paintProgress() {
+      // exercises you've done, most often first
+      const count = {}; hist.forEach(w => (w.exercises || []).forEach(e => { if (e.sets.some(s => s.done)) count[e.name] = (count[e.name] || 0) + 1; }));
+      const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
+      $('xt-prog').hidden = !names.length; if (!names.length) return;
+      if (!names.includes(pgEx)) pgEx = names[0];
+      $('pg-ex').innerHTML = names.map(n => `<option value="${esc(n)}"${n === pgEx ? ' selected' : ''}>${esc(n.replace(/ \((seconds|minutes)\)/i, ''))} (${count[n]})</option>`).join('');
+      const u = unit(pgEx), ss = sessionsOf(pgEx), weighted = u === 'reps' && ss.some(x => x.top.kg > 0);
+      const metrics = weighted ? [['top', 'Heaviest set'], ['vol', 'Total lifted']] : [['reps', u === 'reps' ? 'Most reps' : u === 's' ? 'Longest hold' : 'Longest'], ['total', u === 'reps' ? 'Total reps' : 'Total time']];
+      if (!metrics.some(m => m[0] === pgMetric)) pgMetric = metrics[0][0];
+      $('pg-metric').innerHTML = metrics.map(([k, l]) => `<button type="button" class="pg-m${k === pgMetric ? ' on' : ''}" data-m="${k}" aria-pressed="${k === pgMetric}">${l}</button>`).join('');
+      const val = x => pgMetric === 'top' ? x.top.kg : pgMetric === 'vol' ? x.vol : pgMetric === 'reps' ? x.reps : x.total;
+      const unitTxt = pgMetric === 'top' || pgMetric === 'vol' ? 'kg' : u === 's' ? 's' : u === 'min' ? 'min' : 'reps';
+      const fmtSet = s => u === 'reps' ? (s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} reps`) : `${s.reps}${u === 's' ? ' s' : ' min'}`;
+      const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      // the headline numbers
+      const first = ss[0], last = ss[ss.length - 1], best = ss.reduce((a, x) => val(x) > val(a) || (val(x) === val(a) && pgMetric === 'top' && x.top.reps >= a.top.reps) ? x : a, ss[0]);
+      const diff = val(last) - val(first), days = Math.max(1, Math.round((last.t - first.t) / 864e5));
+      const pct = val(first) ? Math.round(diff / val(first) * 100) : 0;
+      const show = x => pgMetric === 'top' ? fmtSet(x.top) : pgMetric === 'vol' ? kg(x.vol) : pgMetric === 'reps' ? fmtSet({ reps: x.reps, kg: 0 }) : `${x.total} ${unitTxt}`;
+      $('pg-stats').innerHTML = `<div><span>First time</span><b>${show(first)}</b><em>${day(first.t)}</em></div>
+        <div><span>Last time</span><b>${show(last)}</b><em>${day(last.t)}</em></div>
+        <div><span>Best</span><b>${show(best)}</b><em>${day(best.t)}</em></div>
+        <div class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}"><span>Change</span><b>${ss.length < 2 ? 'Do it again to see' : `${diff > 0 ? '+' : ''}${Math.round(diff * 10) / 10} ${unitTxt}`}</b><em>${ss.length < 2 ? '' : `${pct ? `${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}%, ` : ''}${ss.length} sessions over ${days} day${days === 1 ? '' : 's'}`}</em></div>`;
+      // the chart
+      const W = Math.max(300, ($('pg-chart').clientWidth || 656) - 16), H = W < 500 ? 190 : 230, L = 40, R = 12, T = 26, B = 28, vals = ss.map(val), max = Math.max(...vals), min = Math.min(...vals);
+      const lo = Math.max(0, min - (max - min || max * .2 || 1) * .25), hi = max + (max - min || max * .2 || 1) * .15;
+      const x = i => ss.length === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (ss.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+      const ticks = [lo, (lo + hi) / 2, hi].map(v => Math.round(v * 10) / 10);
+      const pts = ss.map((s, i) => `${x(i).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(' ');
+      $('pg-chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pgEx)}: ${metrics.find(m => m[0] === pgMetric)[1].toLowerCase()} over ${ss.length} sessions, from ${show(first)} to ${show(last)}">
+        ${ticks.map(v => `<line class="pg-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="pg-ylab" x="${L - 8}" y="${y(v) + 4}">${Math.round(v).toLocaleString('en-GB')}</text>`).join('')}
+        ${ss.length > 1 ? `<polygon class="pg-area" points="${x(0)},${H - B} ${pts} ${x(ss.length - 1)},${H - B}"/><polyline class="pg-line" points="${pts}"/>` : ''}
+        ${ss.map((s, i) => `<circle class="pg-dot${s.pb ? ' pb' : ''}${i === ss.length - 1 ? ' last' : ''}" cx="${x(i)}" cy="${y(vals[i])}" r="${i === ss.length - 1 ? 5.5 : 4}"><title>${day(s.t)}: ${show(s)}${s.pb ? ' (personal best)' : ''}</title></circle>`).join('')}
+        <text class="pg-xlab" x="${L}" y="${H - 8}">${day(first.t)}</text>${ss.length > 1 ? `<text class="pg-xlab end" x="${W - R}" y="${H - 8}">${day(last.t)}</text>` : ''}
+        <text class="pg-unit" x="${L - 8}" y="12">${unitTxt}</text>
+      </svg>`;
+      // every session, newest first
+      $('pg-hist').innerHTML = ss.slice().reverse().map(s => `<li><time>${new Date(s.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</time><span>${s.sets.map(fmtSet).join(', ')}</span>${s.pb ? '<em class="pbt">🏆 PB</em>' : ''}</li>`).join('');
+      $('pg-metric').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { pgMetric = b.dataset.m; paintProgress(); });
+    }
+    let pgResize; addEventListener('resize', () => { clearTimeout(pgResize); pgResize = setTimeout(() => { if (!$('xt-prog').hidden) paintProgress(); }, 200); });
+    $('pg-ex').onchange = () => { pgEx = $('pg-ex').value; ls.set('hridal.ex.pg', pgEx); pgMetric = 'top'; paintProgress(); };
 
     // ---------- training log: what you did on which day, a week at a time ----------
     let weekOff = 0, openDay = null;
