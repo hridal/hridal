@@ -84,7 +84,7 @@ const favs = favourites.map(id => recipes.find(r => r.id === id)).filter(Boolean
       r.ingredients.forEach(i => (groups[i.where] = groups[i.where] || []).push(i.item));
       out.innerHTML = `
         <div class="rc-head">
-          <div><p class="eyebrow">${r.minutes} minutes, serves ${r.serves}. Protein from ${esc(r.protein.toLowerCase())}.</p>
+          <div><p class="eyebrow">${r.minutes} minutes, serves ${r.serves}. Protein from ${esc(r.protein.toLowerCase())}${r.grams ? `, about ${r.grams} g a serving` : ''}.</p>
           <h3>${esc(r.name)}</h3><p class="rc-blurb">${esc(r.blurb)}</p></div>
           <div class="rc-actions">
             <button class="heart big" type="button" data-heart="${r.id}" aria-pressed="false" aria-label="Save ${esc(r.name)}">${HEART}<span class="hl">Save</span><span class="hc"></span></button>
@@ -165,7 +165,7 @@ const favs = favourites.map(id => recipes.find(r => r.id === id)).filter(Boolean
 
     // ---------- Copy a recipe as plain text, ready to paste into notes or a message ----------
     function recipeText(r) {
-      return [r.name, `${r.minutes} minutes, serves ${r.serves}`, '', 'Ingredients', ...r.ingredients.map(i => '- ' + i.item), '', 'Method', ...r.steps.map((s, i) => `${i + 1}. ${s}`), '', 'From hridal.com/kitchen'].join('\n');
+      return [r.name, `${r.minutes} minutes, serves ${r.serves}${r.grams ? `, about ${r.grams} g protein a serving` : ''}`, '', 'Ingredients', ...r.ingredients.map(i => '- ' + i.item), '', 'Method', ...r.steps.map((s, i) => `${i + 1}. ${s}`), '', 'From hridal.com/kitchen'].join('\n');
     }
     async function copyRecipe(r, btn) {
       const text = recipeText(r); let ok = false;

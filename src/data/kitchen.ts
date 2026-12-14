@@ -13,6 +13,7 @@ export const favourites = ['chana-masala', 'pesto-gnocchi-traybake', 'black-bean
 export type Recipe = {
   id: string; name: string; blurb: string; minutes: number; serves: number;
   mood: string[]; protein: string;
+  grams?: number;   // rough protein per serving, for the high-protein gym recipes
   ingredients: { item: string; where: string }[];
   steps: string[];
 };
@@ -21,6 +22,7 @@ export const moods = [
   { id: 'quick', label: 'Something quick' },
   { id: 'comfort', label: 'Comfort food' },
   { id: 'protein', label: 'High protein' },
+  { id: 'gym', label: 'Gym fuel' },
   { id: 'light', label: 'Light & fresh' },
   { id: 'indian', label: 'Indian' },
   { id: 'italian', label: 'Italian' },
@@ -110,4 +112,68 @@ export const recipes: Recipe[] = [
       { item: 'An onion, a red pepper, garlic, parsley', where: 'fresh' }, { item: '1 tsp cumin, 1 tsp paprika, chilli flakes', where: 'any' },
       { item: 'Crusty bread, feta (optional)', where: 'any' } ],
     steps: ['Soften onion, pepper and garlic with the spices.', 'Add tomatoes and simmer 8 minutes.', 'Make wells, crack in the eggs, cover and cook 6–8 minutes until set.', 'Scatter herbs and feta; mop up with bread.'] },
+
+  // ---- Gym fuel: high-protein meals, about 25–40 g protein a serving, to spread over the day ----
+  { id: 'soya-keema', name: 'Soya chunk keema', blurb: 'Spiced soya mince with peas. The most protein for the money.', minutes: 30, serves: 2,
+    mood: ['gym','indian','protein','batch'], protein: 'Soya chunks', grams: 32,
+    ingredients: [
+      { item: '100g dry soya chunks', where: 'world' }, { item: '1 onion, 2 tomatoes, 3 garlic cloves, thumb of ginger, 1 green chilli', where: 'fresh' },
+      { item: '1 tsp cumin seeds, 1 tsp garam masala, 1 tsp ground coriander, ½ tsp turmeric, chilli powder', where: 'world' },
+      { item: '1 cup frozen peas', where: 'any' }, { item: 'Fresh coriander, lemon, rotis or rice', where: 'fresh' } ],
+    steps: ['Soak the soya chunks in hot salted water for 10 minutes, squeeze them dry, then pulse in a blender into mince.', 'Fry cumin seeds, then the chopped onion until golden. Add garlic, ginger and chilli for a minute.', 'Add tomatoes and the ground spices and cook until it thickens, about 5 minutes.', 'Stir in the soya mince and peas with a splash of water and cook 8 minutes. Finish with lemon and coriander.'] },
+  { id: 'tofu-tikka-bowl', name: 'Tofu tikka bowl with raita', blurb: 'Crispy tikka tofu, rice and cool hung-curd raita.', minutes: 35, serves: 2,
+    mood: ['gym','indian','protein'], protein: 'Tofu', grams: 30,
+    ingredients: [
+      { item: '300g block extra-firm tofu', where: 'chilled' }, { item: '2 tbsp tikka paste', where: 'world' },
+      { item: '300g Greek yoghurt or hung curd', where: 'chilled' }, { item: '1 pepper, 1 red onion, cucumber, mint', where: 'fresh' },
+      { item: 'Rice to serve', where: 'any' } ],
+    steps: ['Heat the oven to 220°C. Press the tofu dry with kitchen paper and cut it into cubes.', 'Toss the tofu, pepper and onion with the tikka paste, 2 tbsp of the yoghurt and a little oil. Roast for 25 minutes, turning once.', 'Grate the cucumber, squeeze out the water and stir into the rest of the yoghurt with chopped mint and a pinch of salt.', 'Serve the tofu over rice with a big spoon of raita.'] },
+  { id: 'paneer-bhurji', name: 'Paneer and pea bhurji', blurb: 'Scrambled spiced paneer. Ready in 15 minutes.', minutes: 15, serves: 2,
+    mood: ['gym','indian','quick','protein'], protein: 'Paneer', grams: 26,
+    ingredients: [
+      { item: '225g block paneer', where: 'chilled' }, { item: '1 onion, 1 tomato, 1 green chilli', where: 'fresh' },
+      { item: '½ tsp cumin seeds, ½ tsp turmeric, ½ tsp garam masala', where: 'world' }, { item: '½ cup frozen peas', where: 'any' },
+      { item: 'Rotis or toast, fresh coriander', where: 'any' } ],
+    steps: ['Fry cumin seeds, then the chopped onion and chilli until soft.', 'Add the tomato, turmeric and peas and cook 3 minutes.', 'Crumble in the paneer with the garam masala and cook 3 to 4 minutes, stirring.', 'Finish with coriander and eat with rotis or toast.'] },
+  { id: 'masala-egg-wrap', name: 'Masala omelette wrap', blurb: 'Three-egg omelette with cheese, rolled up to eat on the go.', minutes: 10, serves: 1,
+    mood: ['gym','quick','protein'], protein: 'Eggs', grams: 30,
+    ingredients: [
+      { item: '3 eggs', where: 'any' }, { item: '30g grated cheddar', where: 'chilled' },
+      { item: 'Half an onion, half a tomato, 1 green chilli, coriander', where: 'fresh' }, { item: 'Pinch of turmeric and chilli powder', where: 'world' },
+      { item: '1 large tortilla wrap', where: 'any' } ],
+    steps: ['Beat the eggs with the finely chopped onion, tomato, chilli, coriander, spices and a pinch of salt.', 'Pour into a hot oiled pan and cook until almost set.', 'Lay the wrap on top for 30 seconds to warm, then flip the whole thing.', 'Sprinkle with cheese, roll it up and slice in half.'] },
+  { id: 'rajma-bowl', name: 'Rajma rice bowl', blurb: 'Kidney bean curry with rice and a scoop of hung curd.', minutes: 40, serves: 3,
+    mood: ['gym','indian','comfort','batch'], protein: 'Rajma (kidney beans)', grams: 24,
+    ingredients: [
+      { item: '2 tins kidney beans', where: 'any' }, { item: '1 tin chopped tomatoes', where: 'any' },
+      { item: '1 onion, 3 garlic cloves, thumb of ginger', where: 'fresh' }, { item: '1 tsp cumin seeds, 1 tsp garam masala, 1 tsp ground coriander, chilli powder', where: 'world' },
+      { item: 'Greek yoghurt or hung curd', where: 'chilled' }, { item: 'Rice to serve', where: 'any' } ],
+    steps: ['Fry cumin seeds, then the onion until deep golden. Add garlic and ginger for a minute.', 'Add the tomatoes and spices and cook down for 8 minutes.', 'Add the drained beans and a cup of water and simmer 20 minutes, mashing a few beans to thicken.', 'Serve over rice with a big spoon of yoghurt on top.'] },
+  { id: 'chana-paneer-salad', name: 'Chana and paneer chaat salad', blurb: 'Crunchy, tangy and filling. No cooking.', minutes: 10, serves: 2,
+    mood: ['gym','light','quick','protein','indian'], protein: 'Chickpeas and paneer', grams: 25,
+    ingredients: [
+      { item: '1 tin chickpeas', where: 'any' }, { item: '150g paneer', where: 'chilled' },
+      { item: 'Cucumber, tomato, red onion, coriander, a lemon', where: 'fresh' }, { item: '1 tsp chaat masala, ½ tsp roasted cumin', where: 'world' },
+      { item: 'Handful of pomegranate seeds (optional)', where: 'fresh' } ],
+    steps: ['Drain and rinse the chickpeas. Cube the paneer.', 'Chop the cucumber, tomato and onion small.', 'Toss everything with lemon juice, chaat masala, cumin and salt.', 'Top with coriander and pomegranate.'] },
+  { id: 'dal-tadka-paneer', name: 'Dal tadka with paneer', blurb: 'Everyday dal with paneer stirred in to double the protein.', minutes: 35, serves: 3,
+    mood: ['gym','indian','comfort','batch'], protein: 'Dal and paneer', grams: 25,
+    ingredients: [
+      { item: '200g toor or masoor dal', where: 'world' }, { item: '225g paneer, cubed', where: 'chilled' },
+      { item: '1 onion, 2 tomatoes, 3 garlic cloves, 1 green chilli', where: 'fresh' }, { item: '1 tsp cumin seeds, ½ tsp turmeric, pinch of hing, 1 dried red chilli', where: 'world' },
+      { item: '1 tbsp ghee or oil', where: 'any' } ],
+    steps: ['Rinse the dal and simmer with turmeric and 750ml water for 20 to 25 minutes until soft.', 'Meanwhile fry the onion, garlic, chilli and tomatoes until soft, then stir into the dal with the paneer and simmer 5 minutes.', 'For the tadka, heat the ghee and fry cumin seeds, hing and the red chilli for 30 seconds.', 'Pour the sizzling tadka over the dal and serve with rice or rotis.'] },
+  { id: 'protein-oats', name: 'Overnight protein oats', blurb: 'Make it the night before. Breakfast that’s already done.', minutes: 5, serves: 1,
+    mood: ['gym','quick','protein'], protein: 'Whey, Greek yoghurt and milk', grams: 40,
+    ingredients: [
+      { item: '50g oats, 1 tbsp chia seeds', where: 'any' }, { item: '1 scoop whey protein', where: 'any' },
+      { item: '100g Greek yoghurt', where: 'chilled' }, { item: '150ml milk', where: 'any' },
+      { item: 'Berries or a banana, a little honey', where: 'fresh' } ],
+    steps: ['Stir the oats, chia and whey together in a jar.', 'Mix in the yoghurt and milk until smooth.', 'Cover and leave in the fridge overnight.', 'Top with fruit and honey in the morning.'] },
+  { id: 'banana-pb-shake', name: 'Banana peanut butter shake', blurb: 'An easy way to add protein and calories after training.', minutes: 5, serves: 1,
+    mood: ['gym','quick','protein'], protein: 'Whey and milk', grams: 38,
+    ingredients: [
+      { item: '1 scoop whey protein', where: 'any' }, { item: '300ml milk', where: 'any' },
+      { item: '1 banana', where: 'fresh' }, { item: '1 tbsp peanut butter, 2 tbsp oats', where: 'any' } ],
+    steps: ['Put everything in a blender with a few ice cubes.', 'Blend until smooth and drink straight away.'] },
 ];
