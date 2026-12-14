@@ -130,7 +130,7 @@ export const plan = {
   sessions: [fullBody, core, lower, upper],
   // Short notes shown under "How it works".
   notes: [
-    { t: 'Your week', d: 'Full body on Monday, Wednesday and Friday, a 15-minute core and Pilates session on Tuesday and Thursday, and climb on Saturday. Sunday is for resting.' },
+    { t: 'Your week', d: 'Aim for full body 3 times, core and Pilates twice and one climb, on whichever days suit you. Up next suggests what to do, and tries to leave a day between heavy sessions.' },
     { t: 'Supersets', d: 'Do one set of the first exercise, rest, then one set of the second, rest, and repeat. You rest one muscle while you work the other, so it takes less time.' },
     { t: 'How hard', d: 'Finish each set with 1 or 2 reps still in you. On the last set of lateral raises and the finishers you can go all the way.' },
     { t: 'When to add weight', d: 'Each exercise has a rep range, like 8–12. Stay at a weight until every set reaches the top of the range, then add the smallest jump next time: 1–2.5 kg on dumbbells, 2.5–5 kg on a barbell or machine. The tracker tells you when.' },
@@ -139,8 +139,8 @@ export const plan = {
     { t: 'Every 8 to 10 weeks', d: 'Have one easy week with 2 sets per exercise at the same weights, then carry on.' },
     { t: 'Stuck for 3 sessions?', d: 'Check your sleep and food first. Then drop the weight by about 10% and build back up, or use the swap for that exercise.' },
     { t: 'Short on time', d: 'Skip the finisher and do 2 sets of superset C. Only two gym days this week? Do the full-body session twice.' },
-    { t: 'Around climbing', d: 'On Friday, use straps on rows so your grip is fresh for Saturday. 7,000 to 10,000 steps a day and climbing are all the cardio you need.' },
-    { t: 'Upper and Lower days', d: 'Use one instead of full body whenever you want a change or your session runs past an hour. Later on, a full switch looks like Lower Monday, Upper Wednesday and Full body Friday, or with a fourth day: Upper, Lower, Upper, Lower.' },
+    { t: 'Around climbing', d: 'On the day before you climb, use straps on rows so your grip is fresh. 7,000 to 10,000 steps a day and climbing are all the cardio you need.' },
+    { t: 'Upper and Lower days', d: 'Use one instead of full body whenever you want a change or your session runs past an hour. Later on, you could switch to Lower, Upper and Full body once each a week, or with a fourth day, Upper and Lower twice each.' },
   ],
 };
 
@@ -150,9 +150,9 @@ export function planRoutines() {
   return {
     routines: plan.sessions.map(s => ({
       id: s.id, name: s.name, focus: s.focus, bodyweight: s.id === 'plan-core',
-      days: plan.week.map((d, i) => d.session === s.id ? i : -1).filter(i => i >= 0),
+      perWeek: plan.week.filter(d => d.session === s.id).length,
       warmup: s.warmup, blocks: s.blocks,
     })),
-    climbDays: plan.week.map((d, i) => d.session === 'climb' ? i : -1).filter(i => i >= 0),
+    climbsPerWeek: plan.week.filter(d => d.session === 'climb').length,
   };
 }

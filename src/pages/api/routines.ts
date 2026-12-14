@@ -18,7 +18,7 @@ export function tidyRoutine(r: any) {
   return {
     id: clean(r?.id, 24).replace(/[^a-z0-9-]/gi, '') || 'r' + Date.now().toString(36),
     name: clean(r?.name, 40) || 'Routine', focus: clean(r?.focus, 80), bodyweight: !!r?.bodyweight,
-    days: days(r?.days),
+    perWeek: num(r?.perWeek ?? (Array.isArray(r?.days) ? r.days.length : 0), 0, 7, 0),
     warmup: (Array.isArray(r?.warmup) ? r.warmup : []).map((w: unknown) => clean(w, 200)).filter(Boolean).slice(0, 6),
     blocks: (Array.isArray(r?.blocks) ? r.blocks : []).slice(0, 15).map((b: any) => ({
       tag: clean(b?.tag, 3) || '•', title: clean(b?.title, 40), rest: num(b?.rest, 0, 600, 90), restText: clean(b?.restText, 140),
@@ -48,7 +48,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (b?.action === 'reset') { await redis([['DEL', KEY]]); return json({ enabled: true, ...defaults(), saved: false, mine: true }); }
     const routines = (Array.isArray(b?.routines) ? b.routines : []).slice(0, 20).map(tidyRoutine).filter((r: any) => r.blocks.length);
     const ids = new Set<string>(); routines.forEach((r: any) => { while (ids.has(r.id)) r.id += 'x'; ids.add(r.id); });
-    const doc = { routines, climbDays: days(b?.climbDays ?? defaults().climbDays), updatedAt: Date.now() };
+    const doc = { routines, climbsPerWeek: num(b?.climbsPerWeek ?? defaults().climbsPerWeek, 0, 7, 1), updatedAt: Date.now() };
     const text = JSON.stringify(doc);
     if (text.length > 200_000) return json({ error: 'That’s too much to save.' }, 413);
     await redis([['SET', KEY, text]]);
