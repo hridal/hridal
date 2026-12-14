@@ -6,9 +6,9 @@ const library = [
   'Bench press', 'Incline dumbbell press', 'Dumbbell press', 'Push-up', 'Cable fly', 'Chest press machine',
   'Lat pulldown', 'Pull-up', 'Assisted pull-up', 'Seated cable row', 'Chest-supported row', 'Dumbbell row', 'Deadlift', 'Face pull',
   'Back squat', 'Goblet squat', 'Leg press', 'Romanian deadlift', 'Hip thrust', 'Bulgarian split squat', 'Walking lunge', 'Seated leg curl', 'Leg curl', 'Leg extension', 'Calf raise', 'Hip abduction machine',
-  'Overhead press', 'Dumbbell shoulder press', 'Lateral raise', 'Rear delt fly',
-  'Bicep curl', 'Hammer curl', 'Tricep pushdown', 'Overhead tricep extension', 'Dips',
-  'Plank (seconds)', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
+  'Overhead press', 'Dumbbell shoulder press', 'Seated dumbbell shoulder press', 'Lateral raise', 'Rear delt fly',
+  'Bicep curl', 'Incline dumbbell curl', 'Hammer curl', 'Tricep pushdown', 'Overhead cable triceps extension', 'Reverse wrist curl', 'Dips',
+  'Plank (seconds)', 'Side plank (seconds)', 'Dead bug', 'Bird dog', 'Glute bridge march', 'Pilates hundred', 'Pilates single-leg stretch', 'Pilates roll-up', 'Hanging leg raise', 'Cable crunch', 'Russian twist', 'Dead hang (seconds)',
   'Treadmill (minutes)', 'Rowing machine (minutes)', 'Exercise bike (minutes)', 'Stair climber (minutes)',
 ];
 const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
@@ -47,16 +47,26 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         <div class="ex-track" id="ex-track">
           <div class="xt-idle" id="xt-idle">
             <!-- saved routines: start one and it fills in last time's weights -->
-            <!-- my gym session from the plan: the same session every gym day -->
+            <!-- my training week, from the plan: today's session first, Upper and Lower days saved underneath -->
             <article class="plan-card" id="plan-card">
-              <div class="pc-top"><div><b>{plan.name}</b><p>{plan.blurb}</p></div><span class="rt-badge" id="plan-today" hidden>Gym day</span></div>
-              <ol class="pc-week" aria-label="The week">{plan.week.map((d, i) => <li class={d.what.toLowerCase()} data-i={i}><span>{d.day}</span><b>{d.what}</b></li>)}</ol>
-              <ul class="pc-blocks">{plan.blocks.map(b => <li><span class="pc-tag">{b.tag}</span><span>{b.exercises.map(e => e.name).join(' + ')}</span><em>{b.exercises.map(e => `${e.sets} × ${e.reps}`).join(', ')}</em></li>)}</ul>
-              <p class="pc-last" id="plan-last"></p>
-              <div class="rt-btns"><button class="btn solid small" type="button" id="plan-go">Start the session</button><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
+              <div class="pc-top"><div><b>Your training week</b><p id="plan-line"></p></div></div>
+              <ol class="pc-week" aria-label="The week">{plan.week.map((d, i) => { const ss = plan.sessions.find(x => x.id === d.session);
+                return <li class={ss ? (ss.id === 'plan-core' ? 'core' : 'gym') : d.session} data-i={i}><span>{d.day}</span><b>{ss ? ss.short : d.session === 'climb' ? 'Climb' : 'Rest'}</b></li>; })}</ol>
+              {[['', plan.sessions.filter(x => !x.extra)], ['When you’d rather do just one', plan.sessions.filter(x => x.extra)]].map(([label, list]) => (
+                <div class="pc-group">
+                  {label && <p class="pc-glabel">{label}</p>}
+                  {(list as typeof plan.sessions).map(ss => (
+                    <div class="pc-sess" data-sess={ss.id}>
+                      <div class="ps-top"><div><b>{ss.name}</b><span>About {ss.minutes} min. {ss.focus}</span></div><span class="rt-badge ps-today" hidden>Today</span></div>
+                      <ul class="pc-blocks" hidden>{ss.blocks.map(bl => <li><span class="pc-tag">{bl.tag}</span><span>{bl.exercises.map(e => e.name.replace(/ \((seconds|minutes)\)/, '')).join(' + ')}</span><em>{bl.exercises.map(e => `${e.sets} × ${e.reps}`).join(', ')}</em></li>)}</ul>
+                      <p class="pc-last" data-last={ss.id}></p>
+                      <div class="rt-btns"><button class="btn small" type="button" data-plan-go={ss.id}>Start</button><button class="link-btn" type="button" data-peek={ss.id} aria-expanded="false">See exercises</button></div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+              <div class="rt-btns"><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
               <div class="pc-how" id="plan-how" hidden>
-                <p class="pc-h">Warm-up, about 6 minutes</p>
-                <ol class="pc-warm">{plan.warmup.map(w => <li>{w}</li>)}</ol>
                 <dl class="pc-notes">{plan.notes.map(n => <div><dt>{n.t}</dt><dd>{n.d}</dd></div>)}</dl>
               </div>
             </article>
@@ -335,7 +345,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       $('xt-hist').innerHTML = hist.slice(0, 8).map((w, i) => `<li><span class="xr-type ${w.type}">${typeName(w)}</span><b>${esc(w.title)}</b><span class="xr-line">${sum(w).line}, ${dur(w.endedAt - w.startedAt)}</span><time>${ago(w.endedAt)}</time><button class="x" type="button" data-del="${i}" aria-label="Delete this workout">×</button></li>`).join('');
       $('xt-hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { hist.splice(+b.dataset.del, 1); ls.set(KH, hist); paintTrack(); });
       paintPlan(); paintRoutines(); paintLog();
-      $('xt-saveroutine').hidden = !cur || cur.type !== 'gym' || (PLAN && cur.routineId === PLAN.id);
+      $('xt-saveroutine').hidden = !cur || cur.type !== 'gym' || !!SESS[cur.routineId];
       if (cur) $('xt-saveroutine').textContent = cur.routineId && routines.some(r => r.id === cur.routineId) ? 'Update this routine' : 'Save as a routine';
       if (!cur) { $('xt-rest').hidden = true; liveNote(); return; }
       $('xt-name').value = cur.title; $('xt-gym').hidden = cur.type !== 'gym'; $('xt-climb').hidden = cur.type !== 'climb';
@@ -345,18 +355,18 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function tickTrack() { if (cur) $('xt-clock').textContent = clock(Date.now() - cur.startedAt); }
 
     function paintExercises() {
-      const isPlan = PLAN && cur.routineId === PLAN.id;
-      const warm = isPlan ? `<details class="xe-warm"${cur.exercises.some(e => e.sets.some(s => s.done)) ? '' : ' open'}><summary>Warm-up first, about 6 minutes</summary><ol>${PLAN.warmup.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '';
+      const S = SESS[cur.routineId];
+      const warm = S ? `<details class="xe-warm"${cur.exercises.some(e => e.sets.some(s => s.done)) ? '' : ' open'}><summary>Warm-up first</summary><ol>${S.warmup.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : '';
       $('xt-exercises').innerHTML = warm + cur.exercises.map((e, i) => { const u = unit(e.name), last = lastTime(e.name), p = e.plan;
         const head = p && (i === 0 || !cur.exercises[i - 1].plan || cur.exercises[i - 1].plan.block !== p.block) ? `<div class="xe-block"><b>${esc(p.title)}</b><span>${esc(p.restText)}</span></div>` : '';
         return `${head}<div class="xt-exercise${p ? ' planned' : ''}" data-e="${i}">
           <div class="xe-head">${p ? `<span class="pc-tag">${esc(p.tag)}</span>` : ''}<b>${esc(e.name)}</b>${p ? `<span class="xe-target">${e.sets.length} × ${esc(p.reps)}</span>` : ''}<button class="x" type="button" data-rm="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
-          ${p ? `<p class="xe-cue">${esc(p.cue)} <span>Busy? Use ${esc(p.swap.charAt(0).toLowerCase() + p.swap.slice(1))}.</span></p>` : ''}
+          ${p ? `<p class="xe-cue">${esc(p.cue)}${p.swap ? ` <span>Busy? Use ${esc(p.swap.charAt(0).toLowerCase() + p.swap.slice(1))}.</span>` : ''}</p>` : ''}
           ${p ? aim(e) : ''}
           ${last ? `<p class="xe-last">Last time: ${last.map(s => u === 'reps' ? (s.kg ? `${s.kg}kg × ${s.reps}` : `${s.reps}`) : `${s.reps}${u}`).join(', ')}</p>` : ''}
-          <div class="xe-sets"><div class="xe-row xe-labels"><span>Set</span>${u === 'reps' ? '<span>kg</span>' : '<span></span>'}<span>${u === 'reps' ? 'Reps' : u === 's' ? 'Seconds' : 'Minutes'}</span><span></span></div>
+          <div class="xe-sets"><div class="xe-row xe-labels"><span>Set</span>${u === 'reps' && !(p && p.bw) ? '<span>kg</span>' : '<span></span>'}<span>${u === 'reps' ? 'Reps' : u === 's' ? 'Seconds' : 'Minutes'}</span><span></span></div>
           ${e.sets.map((s, j) => `<div class="xe-row${s.done ? ' done' : ''}"><span class="xe-n">${j + 1}</span>
-            ${u === 'reps' ? `<input inputmode="decimal" type="number" min="0" step="0.5" value="${s.kg || ''}" placeholder="0" data-f="kg" data-s="${j}" aria-label="Set ${j + 1} weight in kg">` : '<span></span>'}
+            ${u === 'reps' && !(p && p.bw) ? `<input inputmode="decimal" type="number" min="0" step="0.5" value="${s.kg || ''}" placeholder="0" data-f="kg" data-s="${j}" aria-label="Set ${j + 1} weight in kg">` : '<span></span>'}
             <input inputmode="numeric" type="number" min="0" step="1" value="${s.reps || ''}" placeholder="0" data-f="reps" data-s="${j}" aria-label="Set ${j + 1} ${u === 'reps' ? 'reps' : u === 's' ? 'seconds' : 'minutes'}">
             <button class="tick" type="button" data-tick="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j + 1} done">✓</button>${s.pb ? '<span class="xe-pb" title="New personal best">🏆 PB</span>' : ''}</div>`).join('')}</div>
           <button class="link-btn xe-addset" type="button" data-addset="${i}">+ Add set</button></div>`; }).join('');
@@ -404,25 +414,37 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     };
 
 
-    // ---------- my gym session (from the plan) ----------
+    // ---------- my training week (from the plan) ----------
     const PLAN = (() => { try { return JSON.parse($('plan-data').textContent); } catch (e) { return null; } })();
-    const topOf = r => +(String(r).split(/[–-]/).pop() || 0), bottomOf = r => +(String(r).split(/[–-]/)[0] || 0);
+    const SESS = {}; (PLAN ? PLAN.sessions : []).forEach(x => SESS[x.id] = x);
+    const nums = r => (String(r).match(/\d+/g) || ['0']).map(Number);
+    const topOf = r => { const n = nums(r); return n[n.length - 1]; }, bottomOf = r => nums(r)[0];
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     function paintPlan() {
       if (!PLAN) return;
-      const t = today(), gymDay = PLAN.gymDays.includes(t);
-      $('plan-today').hidden = !gymDay; $('plan-card').classList.toggle('today', gymDay);
+      const t = today(), todays = PLAN.week[t].session;
       document.querySelectorAll('.pc-week li').forEach(li => li.classList.toggle('now', +li.dataset.i === t));
-      const runs = hist.filter(w => w.routineId === PLAN.id), last = runs[0];
-      const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
-      $('plan-last').innerHTML = last ? `Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)} lifted` : ''}${change ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}. Done ${runs.length} time${runs.length === 1 ? '' : 's'} so far.` : 'Not done yet. Your weights are saved each time, so next session starts where you left off.';
+      let line; const kind = x => ({ 'Full body': 'full-body', Core: 'core and Pilates', Upper: 'upper', Lower: 'lower' })[x.short] + ' day';
+      if (SESS[todays]) line = `Today is a ${kind(SESS[todays])}, about ${SESS[todays].minutes} minutes.`;
+      else { let k = 1; while (k < 7 && !SESS[PLAN.week[(t + k) % 7].session]) k++; const nx = PLAN.week[(t + k) % 7];
+        line = (todays === 'climb' ? 'Today is for climbing.' : 'Today is a rest day.') + (SESS[nx.session] ? ` Next up is a ${kind(SESS[nx.session])} ${k === 1 ? 'tomorrow' : 'on ' + DAY_NAMES[(t + k) % 7]}.` : ''); }
+      $('plan-line').textContent = line;
+      document.querySelectorAll('.pc-sess').forEach(el => {
+        const id = el.dataset.sess, isToday = id === todays, runs = hist.filter(w => w.routineId === id), last = runs[0];
+        el.classList.toggle('is-today', isToday); el.querySelector('.ps-today').hidden = !isToday;
+        el.querySelector('[data-plan-go]').classList.toggle('solid', isToday);
+        if (isToday && !el.dataset.peeked) { el.querySelector('.pc-blocks').hidden = false; el.querySelector('[data-peek]').textContent = 'Hide exercises'; el.querySelector('[data-peek]').setAttribute('aria-expanded', 'true'); el.dataset.peeked = '1'; }
+        const change = runs[1] && sum(runs[1]).vol ? Math.round((sum(last).vol / sum(runs[1]).vol - 1) * 100) : null;
+        el.querySelector('.pc-last').innerHTML = last ? `Last done ${ago(last.endedAt)}${sum(last).vol ? `, ${kg(sum(last).vol)} lifted` : ''}${change ? ` <em class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</em>` : ''}. Done ${runs.length} time${runs.length === 1 ? '' : 's'}.` : 'Not done yet.';
+      });
     }
-    function startPlan() {
-      if (!PLAN || cur) return;
+    function startPlan(id) {
+      const S = SESS[id]; if (!S || cur) return;
       start('gym');
-      cur.title = PLAN.name; cur.routineId = PLAN.id;
-      cur.exercises = PLAN.blocks.flatMap(b => b.exercises.map((x, i) => {
+      cur.title = S.name; cur.routineId = S.id;
+      cur.exercises = S.blocks.flatMap(b => b.exercises.map((x, i) => {
         const last = lastTime(x.name);
-        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, title: b.title, restText: b.restText, rest: b.rest, reps: x.reps, cue: x.cue, swap: x.swap },
+        return { name: x.name, plan: { tag: b.exercises.length > 1 ? b.tag + (i + 1) : b.tag, block: b.tag, bw: S.id === 'plan-core', title: b.title, restText: b.restText, rest: b.rest, reps: x.reps, cue: x.cue, swap: x.swap || '' },
           sets: Array.from({ length: x.sets }, (_, k) => { const l = last && (last[k] || last[last.length - 1]); return { reps: l ? l.reps : bottomOf(x.reps), kg: l ? l.kg : 0, done: false }; }) };
       }));
       save(); paintTrack(); scrollTo({ top: $('ex-track').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });
@@ -430,11 +452,13 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     // What to aim for today, from last time: add weight once every set reached the top of the range.
     function aim(e) {
       const last = lastTime(e.name); if (!last || !e.plan) return '';
-      const top = topOf(e.plan.reps), hit = last.length >= 1 && last.every(s => s.reps >= top);
+      const top = topOf(e.plan.reps), u = unit(e.name), hit = last.every(s => s.reps >= top);
+      if (u !== 'reps' || !last.some(s => s.kg)) return hit ? `<p class="xe-aim up">You hit ${top} last time. Make it a little harder today: a few more reps or seconds, or go slower.</p>` : `<p class="xe-aim">Aim to beat last time by a little.</p>`;
       if (hit) return `<p class="xe-aim up">You hit ${top} on every set last time. Add a little weight today (1–2.5 kg on dumbbells, 2.5–5 kg on a bar or machine).</p>`;
       return `<p class="xe-aim">Aim to beat last time: one more rep on any set at the same weight.</p>`;
     }
-    $('plan-go').onclick = startPlan;
+    document.querySelectorAll('[data-plan-go]').forEach(b => b.onclick = () => startPlan(b.dataset.planGo));
+    document.querySelectorAll('[data-peek]').forEach(b => b.onclick = () => { const ul = b.closest('.pc-sess').querySelector('.pc-blocks'); ul.hidden = !ul.hidden; b.closest('.pc-sess').dataset.peeked = '1'; b.textContent = ul.hidden ? 'See exercises' : 'Hide exercises'; b.setAttribute('aria-expanded', String(!ul.hidden)); });
     $('plan-how-t').onclick = () => { const open = $('plan-how').hidden; $('plan-how').hidden = !open; $('plan-how-t').setAttribute('aria-expanded', String(open)); $('plan-how-t').textContent = open ? 'Hide notes' : 'How it works'; };
 
     // ---------- routines: save a workout plan once, start it each week ----------

@@ -947,3 +947,17 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
   .pc-blocks li { grid-template-columns: 26px minmax(0, 1fr); } .pc-blocks em { grid-column: 2; white-space: normal; }
   .pc-week { gap: 3px; } .pc-week b { font-size: 11px; }
 }
+
+/* Exercise: training week card with its sessions */
+.plan-card .pc-top p { margin-top: 4px; }
+.pc-week li.core { background: rgba(61,138,90,.1); } .pc-week li.core b { color: #2c6b44; }
+.pc-week li.rest b { font-weight: 500; }
+.pc-group { display: grid; gap: 10px; }
+.pc-glabel { margin: 6px 0 0; font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pc-sess { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: #fdfbf9; transition: border-color .25s, background .25s; }
+.pc-sess.is-today { border-color: var(--accent); background: #fffaf8; box-shadow: 0 0 0 3px rgba(108,32,45,.06); }
+.ps-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ps-top b { display: block; font: 600 16px/1.25 var(--sans); color: var(--ink); }
+.ps-top span:not(.rt-badge) { display: block; margin-top: 2px; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+.pc-sess .pc-blocks { animation: oc-in .3s cubic-bezier(.2,.8,.2,1); }
+.pc-sess .rt-btns .btn:not(.solid) { background: #fff; }
