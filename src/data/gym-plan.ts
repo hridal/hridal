@@ -64,7 +64,7 @@ const fullB: Session = {
       { name: 'Face pull', sets: 2, reps: '15', cue: 'Rope at forehead height. Pull towards your eyes and spread the rope apart. Pulls your shoulders back for better posture.', swap: 'Band pull-aparts' },
     ] },
     { tag: '7', title: 'Pallof press', rest: 45, restText: 'Do both sides, then rest about 45 seconds.', exercises: [
-      { name: 'Pallof press', sets: 2, reps: '10 each side', cue: 'Stand side-on to a cable, hold it at your chest and press straight out without letting it twist you. Trains the deep core that keeps your waist tight.', swap: 'Side plank' },
+      { name: 'Pallof press', sets: 2, reps: '10 each side', cue: 'Stand side-on to the cable with the handle at your chest. Press it straight out in front of you, hold a second, bring it back. Don’t let it twist you towards the machine. Then turn round so the machine is on your other side.', swap: 'Side plank' },
     ] },
   ],
 };
