@@ -142,7 +142,7 @@ const jump = [
       </form>
       <div class="secret-out" id="secret-out" hidden>
         <p class="secret-hi">You’re signed in</p>
-        <p class="secret-msg">Edit buttons now show on the homepage, Shelf, Exercise and Study with me.</p>
+        <p class="secret-msg">Tap Edit text at the bottom of any page to change its wording. Currently, the Shelf, Exercise and Study with me have their own edit buttons too.</p>
         <div class="secret-row"><button class="btn small" type="button" id="secret-signout">Sign out</button><button class="link-btn" type="button" data-close>Close</button></div>
       </div>
     </dialog>
@@ -171,6 +171,67 @@ const jump = [
           if (r.ok) location.reload(); else msg.textContent = r.error || 'That didn’t work.'; });
       };
       document.getElementById('secret-signout').onclick = function () { Promise.resolve(window.hridalAuth.logout()).then(function () { location.reload(); }); };
+    })();
+    </script>
+
+    <div class="ek-bar" id="ek-bar" hidden>
+      <span class="ek-msg" id="ek-msg" aria-live="polite"></span>
+      <button class="ek-btn" type="button" id="ek-go">Edit text</button>
+      <button class="ek-btn ghost" type="button" id="ek-reset" hidden>Undo my edits</button>
+      <button class="ek-btn ghost" type="button" id="ek-cancel" hidden>Cancel</button>
+      <button class="ek-btn solid" type="button" id="ek-save" hidden>Save</button>
+    </div>
+    <script is:inline>
+    // Edit the wording of any page in place (only shows for Hridal: the server marks editable text with data-ek when she's signed in).
+    (function () {
+      var bar = document.getElementById('ek-bar'); if (!bar || !document.querySelector('main [data-ek]')) return;
+      bar.hidden = false;
+      var go = document.getElementById('ek-go'), save = document.getElementById('ek-save'), cancel = document.getElementById('ek-cancel'), reset = document.getElementById('ek-reset'), msg = document.getElementById('ek-msg');
+      var norm = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
+      var live = [], editing = false, sure = 0;
+      function mode(on) { editing = on; document.body.classList.toggle('ek-on', on); go.hidden = on; save.hidden = cancel.hidden = reset.hidden = !on; }
+      go.onclick = function () {
+        msg.textContent = 'Getting the page ready…';
+        fetch(location.pathname + location.search, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+          var fresh = {}; new DOMParser().parseFromString(html, 'text/html').querySelectorAll('main [data-ek]').forEach(function (el) { fresh[el.getAttribute('data-ek')] = el; });
+          live = [];
+          document.querySelectorAll('main [data-ek]').forEach(function (el) {
+            var f = fresh[el.getAttribute('data-ek')];
+            // text the page's own scripts fill in (timers, trackers…) isn't wording, so leave it alone
+            if (!f || norm(f.textContent) !== norm(el.textContent)) return;
+            el.innerHTML = f.innerHTML; el.setAttribute('contenteditable', 'true'); el.spellcheck = true;
+            live.push({ el: el, was: el.innerHTML });
+          });
+          mode(true); msg.textContent = live.length ? 'Tap any outlined text and type.' : 'Nothing on this page can be edited here.'; setTimeout(function () { if (editing) msg.textContent = ''; }, 4000);
+        }).catch(function () { msg.textContent = 'Couldn’t load the page, try again.'; });
+      };
+      // while editing, links don't navigate and Enter in a heading just finishes
+      document.addEventListener('click', function (e) { if (editing && e.target.closest && e.target.closest('[contenteditable] a')) e.preventDefault(); }, true);
+      document.addEventListener('keydown', function (e) { var el = e.target.closest && e.target.closest('[contenteditable="true"]'); if (el && e.key === 'Enter' && !e.shiftKey && /^H\d$|^DT$/.test(el.tagName)) { e.preventDefault(); el.blur(); } });
+      document.addEventListener('paste', function (e) { if (!e.target.closest || !e.target.closest('[contenteditable="true"]')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+      cancel.onclick = function () { live.forEach(function (x) { x.el.innerHTML = x.was; x.el.removeAttribute('contenteditable'); }); mode(false); msg.textContent = ''; };
+      save.onclick = function () {
+        var edits = [];
+        live.forEach(function (x) {
+          if (x.el.innerHTML === x.was) return;
+          var k = x.el.getAttribute('data-ek'), parts = k.split('|'), orig = parts.slice(1, -1).join('|');
+          var plain = norm(x.el.textContent);
+          if (!plain || (plain === orig && !x.el.querySelector('b,strong,i,em,u,a,mark'))) edits.push({ k: k, original: true });
+          else edits.push({ k: k, h: x.el.innerHTML });
+        });
+        if (!edits.length) { cancel.onclick(); msg.textContent = 'No changes.'; return; }
+        send({ path: location.pathname, edits: edits }, 'Saved. Updating the page…');
+      };
+      reset.onclick = function () {
+        if (!sure) { sure = 1; reset.textContent = 'Sure? Tap again'; setTimeout(function () { sure = 0; reset.textContent = 'Undo my edits'; }, 3000); return; }
+        send({ path: location.pathname, reset: true }, 'Back to the original wording…');
+      };
+      function send(body, ok) {
+        msg.textContent = 'Saving…';
+        fetch('/api/text', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error); msg.textContent = ok; location.reload(); }); })
+          .catch(function (e) { msg.textContent = (e && e.message) || 'Couldn’t save just now.'; });
+      }
     })();
     </script>
     <div class="footer-mark" aria-hidden="true">hridal.</div>

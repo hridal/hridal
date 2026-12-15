@@ -1,4 +1,5 @@
 ---
+export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { recipes, favourites, moods, whereLabels } from '../data/kitchen';
 const favs = favourites.map(id => recipes.find(r => r.id === id)).filter(Boolean);
