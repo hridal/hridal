@@ -163,7 +163,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         </div>
 
         <div class="room-host-entry">
-          <button class="link-btn" type="button" id="xh-open">Hridal? Sign in</button>
+          <button class="link-btn" type="button" id="xh-open" hidden>Hridal? Sign in</button>
           <form class="host-form" id="xh-form" hidden>
             <input type="password" id="xh-pass" placeholder="Password" autocomplete="current-password" aria-label="Password" />
             <button class="btn solid small" type="submit">Sign in</button>
@@ -827,7 +827,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     $('lg-next').onclick = () => { if (weekOff < 0) { weekOff++; openDay = null; paintLog(); } };
 
     // ---------- Hridal signs in (same password as the study room) ----------
-    function hostUI() { const on = !!key; paintRoutines(); if (on) loadMain(); $('xh-open').hidden = on; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
+    function hostUI() { const on = !!key; paintRoutines(); if (on) loadMain(); $('xh-open').hidden = true; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
       $('xt-head').textContent = on ? 'My tracker' : 'Track your own workout'; liveNote(); if (data && data.enabled) paintRecent(); }
     function signOut(msg) { key = ''; hostUI(); $('xh-msg').textContent = msg || ''; }
     $('xh-share').checked = ls.get('hridal.ex.share', true);

@@ -132,6 +132,47 @@ const jump = [
       </svg>
       <button class="to-top" type="button" aria-label="Back to the top of the page"><span aria-hidden="true">↑</span> Back to top</button>
     </div>
+    <!-- Hridal's way in: tap the signature three times quickly. Nothing on the page points to it. -->
+    <dialog class="secret" id="secret" aria-label="Sign in">
+      <form class="secret-in" id="secret-in">
+        <p class="secret-hi">Hi Hridal</p>
+        <input type="password" id="secret-pw" placeholder="Password" autocomplete="current-password" aria-label="Password" />
+        <div class="secret-row"><button class="btn solid small" type="submit">Sign in</button><button class="link-btn" type="button" data-close>Cancel</button></div>
+        <p class="secret-msg" id="secret-msg" aria-live="polite"></p>
+      </form>
+      <div class="secret-out" id="secret-out" hidden>
+        <p class="secret-hi">You’re signed in</p>
+        <p class="secret-msg">Edit buttons now show on the homepage, Shelf, Exercise and Study with me.</p>
+        <div class="secret-row"><button class="btn small" type="button" id="secret-signout">Sign out</button><button class="link-btn" type="button" data-close>Close</button></div>
+      </div>
+    </dialog>
+    <script is:inline>
+    // Three quick taps on the signature open the sign-in box.
+    (function () {
+      var sign = document.querySelector('.so-sign'), box = document.getElementById('secret');
+      if (!sign || !box || !window.hridalAuth) return;
+      var taps = 0, t = 0;
+      sign.addEventListener('click', function () {
+        clearTimeout(t); taps++; t = setTimeout(function () { taps = 0; }, 900);
+        if (taps < 3) return; taps = 0;
+        window.hridalAuth.status().then(function (on) {
+          document.getElementById('secret-in').hidden = on; document.getElementById('secret-out').hidden = !on;
+          document.getElementById('secret-msg').textContent = '';
+          if (box.showModal) box.showModal(); else box.setAttribute('open', '');
+          if (!on) setTimeout(function () { document.getElementById('secret-pw').focus(); }, 50);
+        });
+      });
+      box.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { box.close ? box.close() : box.removeAttribute('open'); }; });
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      document.getElementById('secret-in').onsubmit = function (e) {
+        e.preventDefault(); var pw = document.getElementById('secret-pw'), msg = document.getElementById('secret-msg');
+        msg.textContent = 'Checking…';
+        window.hridalAuth.login(pw.value).then(function (r) { pw.value = '';
+          if (r.ok) location.reload(); else msg.textContent = r.error || 'That didn’t work.'; });
+      };
+      document.getElementById('secret-signout').onclick = function () { Promise.resolve(window.hridalAuth.logout()).then(function () { location.reload(); }); };
+    })();
+    </script>
     <div class="footer-mark" aria-hidden="true">hridal.</div>
     <footer>
       <span>© {new Date().getFullYear()} {me.name} {me.surname}</span>

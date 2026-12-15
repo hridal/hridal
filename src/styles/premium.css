@@ -1178,3 +1178,17 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
   .ne-btns { grid-column: 1 / -1; justify-content: flex-end; }
   .ed-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Secret sign-in: three taps on the signature */
+.so-sign { cursor: default; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.secret { border: 0; padding: 0; border-radius: 20px; width: min(340px, calc(100vw - 32px)); background: #fffaf8; color: var(--ink); box-shadow: 0 30px 60px -20px rgba(40,10,16,.45); }
+.secret::backdrop { background: rgba(30,10,14,.35); backdrop-filter: blur(3px); }
+.secret-in, .secret-out { display: grid; gap: 12px; padding: 22px; }
+.secret-hi { margin: 0; font: 400 40px/1 "Herr Von Muellerhoff", "Dancing Script", cursive; color: var(--accent); }
+.secret input { font: 400 16px var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.secret input:focus { outline: none; border-color: var(--accent); }
+.secret-row { display: flex; align-items: center; gap: 12px; }
+.secret-msg { margin: 0; font: 400 13.5px/1.45 var(--sans); color: var(--muted); }
+.secret-msg:empty { display: none; }
+.secret[open] { animation: secret-in .35s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes secret-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }

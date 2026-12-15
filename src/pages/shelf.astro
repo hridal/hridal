@@ -124,7 +124,7 @@ const all = [...bookItems, ...filmItems];
           <p class="rb-title">Waiting for you <span id="rec-wait-n"></span></p>
           <ul class="rec-list" id="rec-wait"></ul>
         </div>
-        <p class="rec-host"><button class="link-btn" type="button" id="rec-open">Hridal? Sign in</button></p>
+        <p class="rec-host"><button class="link-btn" type="button" id="rec-open" hidden>Hridal? Sign in</button></p>
         <form class="host-form" id="rec-signin" hidden>
           <input type="password" id="rec-pass" placeholder="Password" autocomplete="current-password" aria-label="Password" />
           <button class="btn small" type="submit">Sign in</button>
@@ -235,7 +235,7 @@ const all = [...bookItems, ...filmItems];
         } catch { msg.textContent = 'That didn’t send. Try again in a moment.'; }
         btn.disabled = false;
       };
-      function hostUI() { $('rec-open').hidden = admin; $('rec-open').textContent = 'Hridal? Sign in'; $('rec-signin').hidden = true; }
+      function hostUI() { $('rec-open').hidden = true; $('rec-open').textContent = 'Hridal? Sign in'; $('rec-signin').hidden = true; }
       $('rec-open').onclick = () => { $('rec-signin').hidden = false; $('rec-open').hidden = true; $('rec-pass').focus(); };
       $('rec-signin').onsubmit = async (e: Event) => {
         e.preventDefault(); $('rec-smsg').textContent = 'Checking…';
