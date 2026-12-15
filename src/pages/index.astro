@@ -1,6 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { me } from '../data/me';
+import { getCurrently, NOW_ICONS } from '../lib/content';
+// Rendered on each visit so the Currently cards Hridal edits on the site show straight away.
+export const prerender = false;
+const now = await getCurrently();
 import { riddles } from '../data/riddles';
 import { getCollection } from 'astro:content';
 import { projects } from '../data/projects';
@@ -19,6 +23,10 @@ const taglineHtml = marks.reduce((h, m, i) => h.replace(esc(m), `<span class="ma
 // Words that rotate in the eyebrow above the name.
 const flips = ['work & writing', 'projects', 'essays', 'sketches', 'ideas'];
 const icons: Record<string, string> = {
+  dumbbell: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg>',
+  plane: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L3 11l1.5-1.5 8 1 4.5-4.5a2 2 0 013 3L15.5 13.5l1 8L15 23l-2.5-7.5-3 3V21l-1.5 1-1-3.5L3.5 17 5 15.5h2.5z"/></svg>',
+  code: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/></svg>',
   pen: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
   music: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
   spark: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>',
@@ -88,15 +96,24 @@ const joinIn = [
   <section class="block home-now stacked-full">
     <div class="now-head">
       <h2>Currently</h2>
-      <p class="updated"><span class="live-dot" aria-hidden="true"></span>Updated {me.currentlyUpdated}</p>
+      <p class="updated"><span class="live-dot" aria-hidden="true"></span>Updated {now.updated}<button class="link-btn now-edit" type="button" id="now-edit" hidden>Edit</button></p>
     </div>
-    <div class="now-grid">{me.currently.map(c => (
+    <div class="now-grid" id="now-grid">{now.cards.map(c => (
       <div class="now-card">
         <div class="now-top"><span>{c.label}</span>{icons[c.icon] ? <i set:html={icons[c.icon]} /> : <i>{c.icon}</i>}</div>
         <p class="now-title">{c.title}</p>
         <p class="now-note">{c.note}</p>
       </div>
     ))}</div>
+    <!-- Hridal's editor for these cards (only shown once she's signed in) -->
+    <form class="ed-panel" id="now-editor" hidden>
+      <p class="ed-title">Edit what you’re up to</p>
+      <div class="ne-head"><span>Label</span><span>Icon</span><span>Title</span><span>Note</span><span></span></div>
+      <div class="ne-rows" id="ne-rows"></div>
+      <button class="link-btn" type="button" id="ne-add">+ Add a card</button>
+      <div class="ed-actions"><button class="btn solid small" type="submit">Save</button><button class="btn ghost small" type="button" id="ne-cancel">Cancel</button><span class="ed-msg" id="ne-msg" aria-live="polite"></span></div>
+    </form>
+    <script type="application/json" id="now-icons" set:html={JSON.stringify(NOW_ICONS)}></script>
   </section>
 
   <section class="block stacked-full explore" aria-labelledby="explore-h">
@@ -237,4 +254,46 @@ const joinIn = [
     wrap.querySelector('.shuffle').addEventListener('click', e => { e.stopPropagation(); pick(); });
     pick();
   </script>
+
+<script>
+  // Currently: once Hridal is signed in she can change the cards here. Saving updates the "Updated" month too.
+  (() => {
+    const $ = (id: string) => document.getElementById(id) as any;
+    const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
+    const ICONS: string[] = JSON.parse($('now-icons').textContent || '[]');
+    const NAMES: Record<string, string> = { book: 'Book', pen: 'Pen', music: 'Music', film: 'Film', spark: 'Spark', ball: 'Ball', dumbbell: 'Dumbbell', plane: 'Plane', code: 'Code', heart: 'Heart' };
+    const row = (c: any = { label: '', icon: 'spark', title: '', note: '' }) => `<div class="ne-row">
+      <input class="ne-label" value="${esc(c.label)}" maxlength="24" placeholder="Reading" aria-label="Label" />
+      <select class="ne-icon" aria-label="Icon">${ICONS.map(i => `<option value="${i}"${i === c.icon ? ' selected' : ''}>${NAMES[i] || i}</option>`).join('')}</select>
+      <input class="ne-t" value="${esc(c.title)}" maxlength="60" placeholder="What it is" aria-label="Title" />
+      <input class="ne-n" value="${esc(c.note)}" maxlength="90" placeholder="A short note (optional)" aria-label="Note" />
+      <span class="ne-btns"><button type="button" data-up aria-label="Move up">↑</button><button type="button" data-down aria-label="Move down">↓</button><button type="button" data-rm aria-label="Remove">×</button></span></div>`;
+    const wire = () => $('ne-rows').querySelectorAll('.ne-row').forEach((r: HTMLElement) => {
+      (r.querySelector('[data-rm]') as HTMLElement).onclick = () => { r.remove(); };
+      (r.querySelector('[data-up]') as HTMLElement).onclick = () => { const p = r.previousElementSibling; if (p) r.parentNode!.insertBefore(r, p); };
+      (r.querySelector('[data-down]') as HTMLElement).onclick = () => { const n = r.nextElementSibling; if (n) r.parentNode!.insertBefore(n, r); };
+    });
+    const w = window as any;
+    if (!w.hridalAuth) return;
+    w.hridalAuth.status().then((on: boolean) => { if (on) $('now-edit').hidden = false; });
+    $('now-edit').onclick = async () => {
+      const j = await (await fetch('/api/content?k=currently', { credentials: 'same-origin' })).json();
+      $('ne-rows').innerHTML = (j.cards || []).map(row).join(''); wire();
+      $('now-editor').hidden = false; $('now-grid').hidden = true; $('now-edit').hidden = true; $('ne-msg').textContent = '';
+    };
+    $('ne-add').onclick = () => { $('ne-rows').insertAdjacentHTML('beforeend', row()); wire(); const ins = $('ne-rows').querySelectorAll('.ne-label'); ins[ins.length - 1].focus(); };
+    $('ne-cancel').onclick = () => { $('now-editor').hidden = true; $('now-grid').hidden = false; $('now-edit').hidden = false; };
+    $('now-editor').onsubmit = async (e: Event) => {
+      e.preventDefault();
+      const cards = [...$('ne-rows').querySelectorAll('.ne-row')].map((r: HTMLElement) => ({
+        label: (r.querySelector('.ne-label') as HTMLInputElement).value.trim(), icon: (r.querySelector('.ne-icon') as HTMLSelectElement).value,
+        title: (r.querySelector('.ne-t') as HTMLInputElement).value.trim(), note: (r.querySelector('.ne-n') as HTMLInputElement).value.trim() })).filter(c => c.label && c.title);
+      if (!cards.length) { $('ne-msg').textContent = 'Add at least one card with a label and title.'; return; }
+      $('ne-msg').textContent = 'Saving…';
+      const updated = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      const r = await fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: 'currently', data: { updated, cards } }) });
+      if (r.ok) location.reload(); else { const j = await r.json().catch(() => ({})); $('ne-msg').textContent = j.error || 'Couldn’t save just now.'; }
+    };
+  })();
+</script>
 </Base>

@@ -1,7 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { places } from '../data/travel';
-import { books, films } from '../data/shelf';
+import { getShelf } from '../lib/content';
+// Rendered on each visit so books and films Hridal adds on the site show straight away.
+export const prerender = false;
+const { books, films } = await getShelf();
 import { recipes } from '../data/kitchen';
 import { doodles } from '../data/interact';
 // At-a-glance counts for the left column, worked out from the site's own data so they stay current.

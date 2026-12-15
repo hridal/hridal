@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { books, films } from '../data/shelf';
+import { getShelf } from '../lib/content';
+// Rendered on each visit so books and films Hridal adds on the site show straight away.
+export const prerender = false;
+const { books, films } = await getShelf();
 import { motifs } from '../data/motifs';
 const starPath = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
 // Each spine gets its own height and width so the row looks like a real shelf, not a grid.
@@ -20,7 +23,7 @@ const all = [...bookItems, ...filmItems];
       <div>
         <p class="lead-small">My favourite reads of 2026 and what I have been watching. Pick one to read what I thought and add your own rating, or recommend me something to read or watch next.</p>
 
-        <h4 id="books">Books</h4>
+        <div class="sh-head"><h4 id="books">Books</h4><button class="link-btn sh-add" type="button" data-add="book" hidden>+ Add a book</button></div>
         <div class="bookcase">
           <div class="bc-row" role="listbox" aria-label="Books">
             {bookItems.map((b, i) => (
@@ -37,7 +40,7 @@ const all = [...bookItems, ...filmItems];
           <div class="bc-plank" aria-hidden="true"></div>
         </div>
 
-        <h4 id="films">Films and series</h4>
+        <div class="sh-head"><h4 id="films">Films and series</h4><button class="link-btn sh-add" type="button" data-add="film" hidden>+ Add a film or series</button></div>
         <div class="tickets" role="listbox" aria-label="Films and series">
           {filmItems.map((f, i) => (
             <button class="ticket" role="option" aria-selected="false" data-key={f.key} aria-label={f.title}>
@@ -50,6 +53,23 @@ const all = [...bookItems, ...filmItems];
             </button>
           ))}
         </div>
+
+        <!-- Hridal's editor for adding or changing a book or film (only once she's signed in) -->
+        <form class="ed-panel sh-form" id="sh-form" hidden>
+          <p class="ed-title" id="sh-form-t">Add a book</p>
+          <div class="ed-grid">
+            <label class="rf ed-wide"><span>Title</span><input id="sf-title" maxlength="90" required /></label>
+            <label class="rf sf-book"><span>Author</span><input id="sf-author" maxlength="60" /></label>
+            <label class="rf sf-film"><span>Film or series</span><select id="sf-kind"><option value="film">Film</option><option value="series">Series</option></select></label>
+            <label class="rf sf-film"><span>Year</span><input id="sf-year" maxlength="9" inputmode="numeric" placeholder="Optional" /></label>
+            <label class="rf sf-film"><span>Where to watch</span><input id="sf-where" maxlength="40" placeholder="Optional, e.g. Netflix" /></label>
+            <label class="rf"><span>Status</span><select id="sf-status"></select></label>
+            <label class="rf"><span>Your rating</span><select id="sf-rating"><option value="">No rating yet</option>{[5,4.5,4,3.5,3,2.5,2,1.5,1,0.5].map(n => <option value={n}>{n} out of 5</option>)}</select></label>
+            <label class="rf sf-book"><span>Cover colour</span><input id="sf-cover" type="color" value="#6c202d" /></label>
+            <label class="rf ed-wide"><span>Your review</span><textarea id="sf-review" rows="4" maxlength="600" placeholder="What you thought"></textarea></label>
+          </div>
+          <div class="ed-actions"><button class="btn solid small" type="submit">Save</button><button class="btn ghost small" type="button" id="sf-cancel">Cancel</button><button class="link-btn rt-del" type="button" id="sf-del" hidden>Remove from shelf</button><span class="ed-msg" id="sf-msg" aria-live="polite"></span></div>
+        </form>
 
         <div class="detail-wrap" aria-live="polite">
           {all.map((it, i) => (
@@ -66,6 +86,7 @@ const all = [...bookItems, ...filmItems];
                   </span><span class="dt-score">{it.rating} out of 5</span></p>
                 )}
                 {it.review && <p class="dt-review">{it.review}</p>}
+                <button class="link-btn sh-edit" type="button" data-edit={it.key} hidden>Edit this</button>
                 <div class="dt-rate">
                   <span class="dt-label">Your rating</span>
                   <span class="rate" role="radiogroup" aria-label={`Rate ${it.title}`}>
@@ -222,6 +243,53 @@ const all = [...bookItems, ...filmItems];
         if (r.ok) { $('rec-smsg').textContent = ''; load(); } else $('rec-smsg').textContent = r.error || 'Couldn’t sign in.';
       };
       load();
+    })();
+  </script>
+
+  <script>
+    // Hridal can add, change or remove books and films here once signed in. Saved on the site, then the page reloads.
+    (() => {
+      const w = window as any, $ = (id: string) => document.getElementById(id) as any;
+      if (!w.hridalAuth) return;
+      let shelf: any = null, kind: 'book' | 'film' = 'book', editing: any = null;
+      const statuses = { book: [['read', 'Read'], ['reading', 'Reading now']], film: [['watched', 'Watched'], ['watching', 'Watching now']] } as const;
+      w.hridalAuth.status().then((on: boolean) => { if (!on) return; document.querySelectorAll<HTMLElement>('.sh-add, .sh-edit').forEach(b => b.hidden = false); });
+      async function load() { shelf = await (await fetch('/api/content?k=shelf', { credentials: 'same-origin' })).json(); }
+      function open(k: 'book' | 'film', item: any) {
+        kind = k; editing = item;
+        $('sh-form-t').textContent = item ? `Edit ${item.title}` : k === 'book' ? 'Add a book' : 'Add a film or series';
+        document.querySelectorAll<HTMLElement>('.sf-book').forEach(e => e.hidden = k !== 'book');
+        document.querySelectorAll<HTMLElement>('.sf-film').forEach(e => e.hidden = k !== 'film');
+        $('sf-status').innerHTML = statuses[k].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+        $('sf-title').value = item?.title || ''; $('sf-author').value = item?.author || ''; $('sf-kind').value = item?.kind || 'film';
+        $('sf-year').value = item?.year || ''; $('sf-where').value = item?.where || ''; $('sf-status').value = item?.status || statuses[k][0][0];
+        $('sf-rating').value = item?.rating ? String(item.rating) : ''; $('sf-review').value = item?.review || ''; $('sf-cover').value = item?.cover || '#6c202d';
+        $('sf-del').hidden = !item; delete $('sf-del').dataset.sure; $('sf-del').textContent = 'Remove from shelf'; $('sf-msg').textContent = '';
+        $('sh-form').hidden = false; $('sh-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('sf-title').focus({ preventScroll: true }), 300);
+      }
+      async function save(remove = false) {
+        const list = kind === 'book' ? shelf.books : shelf.films;
+        if (remove) list.splice(list.indexOf(editing), 1);
+        else {
+          const v = (id: string) => ($(id).value || '').trim();
+          if (!v('sf-title')) { $('sf-msg').textContent = 'Add a title first.'; return; }
+          const it: any = kind === 'book'
+            ? { title: v('sf-title'), author: v('sf-author'), status: v('sf-status'), rating: v('sf-rating') ? +v('sf-rating') : undefined, review: v('sf-review'), cover: $('sf-cover').value }
+            : { title: v('sf-title'), kind: v('sf-kind'), year: v('sf-year'), where: v('sf-where'), status: v('sf-status'), rating: v('sf-rating') ? +v('sf-rating') : undefined, review: v('sf-review') };
+          if (editing) Object.assign(editing, it); else list.unshift(it);   // new ones go first on the shelf
+        }
+        $('sf-msg').textContent = 'Saving…';
+        const r = await fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: 'shelf', data: { books: shelf.books, films: shelf.films } }) });
+        if (r.ok) location.reload(); else { const j = await r.json().catch(() => ({})); $('sf-msg').textContent = j.error || 'Couldn’t save just now.'; }
+      }
+      document.querySelectorAll<HTMLElement>('[data-add]').forEach(b => b.onclick = async () => { await load(); open(b.dataset.add as any, null); });
+      document.querySelectorAll<HTMLElement>('[data-edit]').forEach(b => b.onclick = async () => {
+        await load(); const [t, id] = b.dataset.edit!.split(':'); const k = t === 'b' ? 'book' : 'film';
+        open(k, (k === 'book' ? shelf.books : shelf.films).find((x: any) => x.id === id));
+      });
+      $('sf-cancel').onclick = () => { $('sh-form').hidden = true; };
+      $('sh-form').onsubmit = (e: Event) => { e.preventDefault(); save(); };
+      $('sf-del').onclick = () => { const b = $('sf-del'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; return; } save(true); };
     })();
   </script>
 </Base>
