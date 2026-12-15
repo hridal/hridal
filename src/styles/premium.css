@@ -1205,3 +1205,6 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
 .ek-on main [contenteditable="true"]:hover { background: color-mix(in srgb, var(--pink) 45%, transparent); }
 .ek-on main [contenteditable="true"]:focus { outline-style: solid; outline-color: var(--accent); background: #fffaf8; }
 @media (max-width: 600px) { .ek-msg { max-width: 100%; flex-basis: 100%; text-align: right; } }
+
+/* Workout lists: every activity tag is the same width so titles and summaries line up */
+@media (min-width: 601px) { .xr-type { min-width: 7.4em; box-sizing: border-box; justify-self: start; } }
