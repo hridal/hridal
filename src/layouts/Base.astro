@@ -43,7 +43,7 @@ const jump = [
   <meta property="og:url" content={new URL(Astro.url.pathname, 'https://hridal.com')} />
   <meta property="og:image" content="https://hridal.com/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script is:inline>window.hridalAuth = { status: function () { return fetch('/api/auth', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { return !!j.signedIn; }).catch(function () { return false; }); }, login: function (password) { return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', password: password }) }).then(function (r) { return r.json().then(function (j) { var ok = r.ok && j.signedIn; if (ok) dispatchEvent(new CustomEvent('hridal:auth', { detail: true })); return { ok: ok, error: j.error }; }); }).catch(function () { return { ok: false, error: 'Couldn’t reach the site.' }; }); }, logout: function () { return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(function () {}).then(function () { dispatchEvent(new CustomEvent('hridal:auth', { detail: false })); }); } }; try { localStorage.removeItem('hridal.room.key'); sessionStorage.removeItem('hridal.rv'); } catch (e) {}
+  <script is:inline>window.hridalAuth = { status: function () { return fetch('/api/auth', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { return !!j.signedIn; }).catch(function () { return false; }); }, login: function (password) { return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', password: password }) }).then(function (r) { return r.json().then(function (j) { var ok = r.ok && j.signedIn; if (ok) dispatchEvent(new CustomEvent('hridal:auth', { detail: true })); return { ok: ok, error: j.error, step: j.step, half: j.half }; }); }).catch(function () { return { ok: false, error: 'Couldn’t reach the site.' }; }); }, logout: function () { return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(function () {}).then(function () { dispatchEvent(new CustomEvent('hridal:auth', { detail: false })); }); } }; try { localStorage.removeItem('hridal.room.key'); sessionStorage.removeItem('hridal.rv'); } catch (e) {}
   window.hridalVid = function () { var k = 'hridal.vid', v; try { v = localStorage.getItem(k); if (!v) { v = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 20); localStorage.setItem(k, v); } } catch (e) { v = window.__vid || (window.__vid = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 20)); } return v; }; document.documentElement.classList.add('js'); setTimeout(function(){ document.documentElement.classList.add('motion-ready'); }, 2500); setTimeout(function(){ document.documentElement.classList.add('marks-fallback'); }, 9000);</script>
   <script is:inline>
   // Saves Hridal's own Focus and Exercise data to the site while she's signed in, so it's there on every device.
@@ -136,8 +136,7 @@ const jump = [
     <dialog class="secret" id="secret" aria-label="Sign in">
       <form class="secret-in" id="secret-in">
         <p class="secret-hi">Hi Hridal</p>
-        <button class="pk-btn" type="button" id="secret-pk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.5 3-6 7-6 1.4 0 2.7.3 3.8.9"/><circle cx="18" cy="14" r="2.6"/><path d="M18 16.6V22l1.6-1.4M18 19.5l1.4-1.2"/></svg>Sign in with a passkey</button>
-        <p class="secret-or" id="secret-or" hidden>or use your password</p>
+        <div class="pk-step" id="pk-step" hidden><p class="secret-msg">Now confirm it’s you with your passkey.</p><button class="pk-btn" type="button" id="secret-pk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.5 3-6 7-6 1.4 0 2.7.3 3.8.9"/><circle cx="18" cy="14" r="2.6"/><path d="M18 16.6V22l1.6-1.4M18 19.5l1.4-1.2"/></svg>Confirm with passkey</button></div>
         <input type="password" id="secret-pw" placeholder="Password" autocomplete="current-password" aria-label="Password" />
         <div class="secret-row"><button class="btn solid small" type="submit">Sign in</button><button class="link-btn" type="button" data-close>Cancel</button></div>
         <p class="secret-msg" id="secret-msg" aria-live="polite"></p>
@@ -176,7 +175,7 @@ const jump = [
         e.preventDefault(); var pw = document.getElementById('secret-pw'), msg = document.getElementById('secret-msg');
         msg.textContent = 'Checking…';
         window.hridalAuth.login(pw.value).then(function (r) { pw.value = '';
-          if (r.ok) location.reload(); else msg.textContent = r.error || 'That didn’t work.'; });
+          if (r.ok) location.reload(); else if (r.step === 'passkey') { msg.textContent = ''; dispatchEvent(new CustomEvent('hridal:passkey', { detail: r.half })); } else msg.textContent = r.error || 'That didn’t work.'; });
       };
       document.getElementById('secret-signout').onclick = function () { Promise.resolve(window.hridalAuth.logout()).then(function () { location.reload(); }); };
     })();
@@ -193,7 +192,7 @@ const jump = [
       async function paint(on: boolean) {
         if (!browserSupportsWebAuthn()) return;
         let info: any = {}; try { info = await (await fetch('/api/passkey', { credentials: 'same-origin' })).json(); } catch {}
-        if (!on) { $('secret-pk').hidden = $('secret-or').hidden = !info.has; return; }
+        if (!on) return;
         $('pk-box').hidden = false;
         const list: any[] = info.list || [];
         $('pk-list').innerHTML = list.length ? list.map(k => `<li><span><b>${k.name}</b><em>Added ${when(k.at)}${k.used ? `, last used ${when(k.used)}` : ''}</em></span><button class="link-btn" type="button" data-pk="${k.id}">Remove</button></li>`).join('') : '<li class="pk-none">None yet. Add one so you can sign in with Face ID or Touch ID.</li>';
@@ -203,23 +202,34 @@ const jump = [
         });
       }
       addEventListener('hridal:secret', (e: any) => paint(!!e.detail));
-      $('secret-pk').onclick = async () => {
+      // Step two of signing in: after the right password, confirm with the passkey.
+      let half = '';
+      const confirm = async () => {
         const msg = $('secret-msg'); msg.textContent = '';
         try {
-          const { ticket, options } = await post({ action: 'auth-options' });
+          const { options } = await post({ action: 'auth-options', half });
           const response = await startAuthentication({ optionsJSON: options });
           msg.textContent = 'Checking…';
-          await post({ action: 'auth-verify', ticket, response });
+          await post({ action: 'auth-verify', half, response });
           location.reload();
-        } catch (e: any) { msg.textContent = quiet(e) ? '' : e.message; }
+        } catch (e: any) { msg.textContent = quiet(e) ? 'Tap Confirm with passkey to try again.' : e.message; if (/password again/.test(e?.message || '')) back(); }
       };
+      const back = () => { $('pk-step').hidden = true; ($('secret-pw') as HTMLInputElement).hidden = false; ($('secret-in').querySelector('.secret-row') as HTMLElement).hidden = false; };
+      addEventListener('hridal:passkey', (e: any) => {
+        half = e.detail;
+        ($('secret-pw') as HTMLInputElement).hidden = true; ($('secret-in').querySelector('.secret-row') as HTMLElement).hidden = true;
+        $('pk-step').hidden = false; ($('secret-pk') as HTMLButtonElement).focus();
+        confirm(); // Safari may want a tap first; the button is there if so
+      });
+      addEventListener('hridal:secret', (e: any) => { if (!e.detail) back(); });
+      $('secret-pk').onclick = confirm;
       $('pk-add').onclick = async () => {
         const msg = $('pk-msg'); msg.textContent = '';
         try {
           const { options } = await post({ action: 'reg-options' });
           const response = await startRegistration({ optionsJSON: options });
           await post({ action: 'reg-verify', response });
-          msg.textContent = 'Added. Next time, tap Sign in with a passkey.'; paint(true);
+          msg.textContent = 'Added. From now on, signing in takes your password and then a passkey.'; paint(true);
         } catch (e: any) { msg.textContent = quiet(e) ? '' : /InvalidState|excluded/i.test(String(e?.name) + e?.message) ? 'This device already has a passkey.' : e.message; }
       };
     </script>

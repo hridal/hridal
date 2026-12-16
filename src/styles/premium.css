@@ -1229,3 +1229,4 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
 .ek-hist li span { display: grid; min-width: 0; } .ek-hist b { font-weight: 500; overflow-wrap: anywhere; } .ek-hist em { font-style: normal; font-size: 12.5px; color: var(--muted); }
 .ek-hist .link-btn { white-space: nowrap; }
 .ek-hnone { color: var(--muted); }
+.pk-step { display: grid; gap: 10px; }

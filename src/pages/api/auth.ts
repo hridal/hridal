@@ -1,5 +1,5 @@
 // Sign in and out for Hridal. Guesses are limited: 5 wrong passwords from one network locks it out
-// for 15 minutes, and 30 wrong passwords site-wide in an hour pauses sign-in for everyone for a while.
+// for 15 minutes (with a passkey on file, the password must be followed by the passkey), and 30 wrong passwords site-wide in an hour pauses sign-in for everyone for a while.
 import type { APIRoute } from 'astro';
 import { redis, storeReady, adminPassword, json, isAdmin, passwordMatches, newToken, sessionToken, SESSION_COOKIE, SESSION_DAYS } from '../../lib/store';
 
@@ -34,8 +34,16 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       const left = Math.max(0, PER_IP - (+(ipFails || 0) + 1));
       return json({ error: left ? `That password didn’t work. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong attempts. Try again in 15 minutes.' }, 401);
     }
+    // Once she has a passkey, the password is only step one: it earns a 5-minute ticket that the
+    // passkey step needs. Without a passkey on file the password alone signs her in.
+    const [passkeys] = await redis([['HLEN', 'auth:passkeys'], ['DEL', 'auth:fail:' + ip]]);
+    if (+passkeys > 0) {
+      const half = newToken();
+      await redis([['SET', 'auth:half:' + half, '1', 'EX', 300]]);
+      return json({ signedIn: false, step: 'passkey', half });
+    }
     const token = newToken();
-    await redis([['SET', 'sess:' + token, '1', 'EX', SESSION_DAYS * 86400], ['DEL', 'auth:fail:' + ip]]);
+    await redis([['SET', 'sess:' + token, '1', 'EX', SESSION_DAYS * 86400]]);
     return withCookie(json({ signedIn: true }), cookie(token, SESSION_DAYS * 86400));
   } catch { return json({ error: 'Couldn’t sign in right now.' }, 503); }
 };

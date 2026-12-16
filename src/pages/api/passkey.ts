@@ -1,4 +1,4 @@
-// Passkeys for Hridal: sign in with Face ID / Touch ID instead of typing the password.
+// Passkeys for Hridal: once she has one, signing in takes her password and then Face ID / Touch ID.
 // A passkey can only be added while she's already signed in. The private key never leaves her device;
 // the site keeps only the public key, so a stolen database copy can't be used to sign in.
 import type { APIRoute } from 'astro';
@@ -42,16 +42,19 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   try {
     if (await overLimit('pk:' + ip, 40)) return json({ error: 'Too many tries. Wait a while.' }, 429);
     const a = b?.action;
+    // Signing in with a passkey is step two: it needs the ticket the right password gave in the last 5 minutes.
+    const half = String(b?.half || '').replace(/[^a-f0-9]/g, '');
     if (a === 'auth-options') {
+      const [ok] = await redis([['GET', 'auth:half:' + half]]);
+      if (!half || !ok) return json({ error: 'Enter your password first.' }, 401);
       const keys = await all(); if (!Object.keys(keys).length) return json({ error: 'No passkeys yet.' }, 404);
       const options = await generateAuthenticationOptions({ rpID, userVerification: 'required', allowCredentials: Object.entries(keys).map(([id, k]) => ({ id, transports: k.tr })) });
-      const ticket = newToken();
-      await redis([['SET', 'pk:auth:' + ticket, options.challenge, 'EX', TTL]]);
-      return json({ ticket, options });
+      await redis([['SET', 'pk:auth:' + half, options.challenge, 'EX', TTL]]);
+      return json({ options });
     }
     if (a === 'auth-verify') {
-      const ticket = String(b?.ticket || '').replace(/[^a-f0-9]/g, '');
-      const [challenge] = await redis([['GET', 'pk:auth:' + ticket], ['DEL', 'pk:auth:' + ticket]]);
+      const [challenge, ok] = await redis([['GET', 'pk:auth:' + half], ['GET', 'auth:half:' + half], ['DEL', 'pk:auth:' + half]]);
+      if (!half || !ok) return json({ error: 'That took too long. Enter your password again.' }, 401);
       if (!challenge) return json({ error: 'That took too long. Try again.' }, 400);
       const id = String(b?.response?.id || ''), keys = await all(), k = keys[id];
       if (!k) return json({ error: 'This passkey isn’t recognised.' }, 401);
@@ -59,7 +62,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (!v.verified) return json({ error: 'That passkey didn’t work.' }, 401);
       k.c = v.authenticationInfo.newCounter; k.used = Date.now();
       const token = newToken();
-      await redis([['HSET', KEYS, id, JSON.stringify(k)], ['SET', 'sess:' + token, '1', 'EX', SESSION_DAYS * 86400]]);
+      await redis([['HSET', KEYS, id, JSON.stringify(k)], ['DEL', 'auth:half:' + half], ['SET', 'sess:' + token, '1', 'EX', SESSION_DAYS * 86400]]);
       const res = json({ signedIn: true });
       res.headers.append('set-cookie', `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`);
       return res;
