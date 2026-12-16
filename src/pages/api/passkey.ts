@@ -9,7 +9,15 @@ export const prerender = false;
 const KEYS = 'auth:passkeys', TTL = 300;
 const b64 = (u: Uint8Array) => Buffer.from(u).toString('base64url');
 const unb64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
-const site = (request: Request) => { const u = new URL(request.url); return { rpID: u.hostname, origin: u.origin }; };
+// The address the browser is actually on comes from its Origin header: behind Vercel, request.url can be an
+// internal address, and the passkey must name the real site. hridal.com and www.hridal.com share one passkey.
+function site(request: Request) {
+  let o: URL; try { o = new URL(request.headers.get('origin') || request.url); } catch { o = new URL(request.url); }
+  const h = o.hostname;
+  if (h === 'hridal.com' || h.endsWith('.hridal.com')) return { rpID: 'hridal.com', origin: o.origin };
+  if (h === 'localhost' || /^hridal-7rew-[a-z0-9-]+\.vercel\.app$/.test(h) || h === 'hridal-7rew.vercel.app') return { rpID: h, origin: o.origin };
+  throw new Error('Passkeys only work on hridal.com.');
+}
 const deviceName = (ua: string) => /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : 'This device';
 async function all(): Promise<Record<string, any>> {
   const [flat] = await redis([['HGETALL', KEYS]]); const out: Record<string, any> = {};
@@ -29,7 +37,8 @@ export const GET: APIRoute = async ({ request }) => {
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!storeReady) return json({ error: 'Passkeys aren’t set up.' }, 503);
   let b: any; try { b = await request.json(); } catch { return json({ error: 'Send JSON.' }, 400); }
-  const { rpID, origin } = site(request), ip = (clientAddress || 'unknown').replace(/[^0-9a-f:.]/gi, '');
+  let rp: { rpID: string; origin: string }; try { rp = site(request); } catch (e: any) { return json({ error: e.message }, 400); }
+  const { rpID, origin } = rp, ip = (clientAddress || 'unknown').replace(/[^0-9a-f:.]/gi, '');
   try {
     if (await overLimit('pk:' + ip, 40)) return json({ error: 'Too many tries. Wait a while.' }, 429);
     const a = b?.action;
