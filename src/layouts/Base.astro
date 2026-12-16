@@ -136,13 +136,21 @@ const jump = [
     <dialog class="secret" id="secret" aria-label="Sign in">
       <form class="secret-in" id="secret-in">
         <p class="secret-hi">Hi Hridal</p>
+        <button class="pk-btn" type="button" id="secret-pk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.5 3-6 7-6 1.4 0 2.7.3 3.8.9"/><circle cx="18" cy="14" r="2.6"/><path d="M18 16.6V22l1.6-1.4M18 19.5l1.4-1.2"/></svg>Sign in with a passkey</button>
+        <p class="secret-or" id="secret-or" hidden>or use your password</p>
         <input type="password" id="secret-pw" placeholder="Password" autocomplete="current-password" aria-label="Password" />
         <div class="secret-row"><button class="btn solid small" type="submit">Sign in</button><button class="link-btn" type="button" data-close>Cancel</button></div>
         <p class="secret-msg" id="secret-msg" aria-live="polite"></p>
       </form>
       <div class="secret-out" id="secret-out" hidden>
         <p class="secret-hi">You’re signed in</p>
-        <p class="secret-msg">Tap Edit text at the bottom of any page to change its wording. Currently, the Shelf, Exercise and Study with me have their own edit buttons too.</p>
+        <p class="secret-msg">Tap Edit text at the bottom of any page to change its wording, and History to undo a change. Currently, the Shelf, Exercise and Study with me have their own edit buttons too.</p>
+        <div class="pk-box" id="pk-box" hidden>
+          <p class="pk-h">Passkeys</p>
+          <ul class="pk-list" id="pk-list"></ul>
+          <button class="link-btn" type="button" id="pk-add">Add a passkey on this device</button>
+          <p class="secret-msg" id="pk-msg" aria-live="polite"></p>
+        </div>
         <div class="secret-row"><button class="btn small" type="button" id="secret-signout">Sign out</button><button class="link-btn" type="button" data-close>Close</button></div>
       </div>
     </dialog>
@@ -158,7 +166,7 @@ const jump = [
         window.hridalAuth.status().then(function (on) {
           document.getElementById('secret-in').hidden = on; document.getElementById('secret-out').hidden = !on;
           document.getElementById('secret-msg').textContent = '';
-          if (box.showModal) box.showModal(); else box.setAttribute('open', '');
+          if (box.showModal) box.showModal(); else box.setAttribute('open', ''); dispatchEvent(new CustomEvent('hridal:secret', { detail: on }));
           if (!on) setTimeout(function () { document.getElementById('secret-pw').focus(); }, 50);
         });
       });
@@ -174,8 +182,51 @@ const jump = [
     })();
     </script>
 
+
+    <script>
+      // Passkeys (Face ID / Touch ID). Sign in with one, or add and remove them once signed in.
+      import { startAuthentication, startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
+      const $ = (id: string) => document.getElementById(id) as HTMLElement;
+      const post = (body: object) => fetch('/api/passkey', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || 'That didn’t work.'); return j; }));
+      const quiet = (e: any) => /NotAllowed|AbortError|cancel/i.test(String(e?.name || '') + String(e?.message || ''));
+      const when = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      async function paint(on: boolean) {
+        if (!browserSupportsWebAuthn()) return;
+        let info: any = {}; try { info = await (await fetch('/api/passkey', { credentials: 'same-origin' })).json(); } catch {}
+        if (!on) { $('secret-pk').hidden = $('secret-or').hidden = !info.has; return; }
+        $('pk-box').hidden = false;
+        const list: any[] = info.list || [];
+        $('pk-list').innerHTML = list.length ? list.map(k => `<li><span><b>${k.name}</b><em>Added ${when(k.at)}${k.used ? `, last used ${when(k.used)}` : ''}</em></span><button class="link-btn" type="button" data-pk="${k.id}">Remove</button></li>`).join('') : '<li class="pk-none">None yet. Add one so you can sign in with Face ID or Touch ID.</li>';
+        $('pk-list').querySelectorAll<HTMLButtonElement>('[data-pk]').forEach(b => b.onclick = async () => {
+          if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove'; }, 3000); return; }
+          try { await post({ action: 'remove', id: b.dataset.pk }); paint(true); } catch (e: any) { $('pk-msg').textContent = e.message; }
+        });
+      }
+      addEventListener('hridal:secret', (e: any) => paint(!!e.detail));
+      $('secret-pk').onclick = async () => {
+        const msg = $('secret-msg'); msg.textContent = '';
+        try {
+          const { ticket, options } = await post({ action: 'auth-options' });
+          const response = await startAuthentication({ optionsJSON: options });
+          msg.textContent = 'Checking…';
+          await post({ action: 'auth-verify', ticket, response });
+          location.reload();
+        } catch (e: any) { msg.textContent = quiet(e) ? '' : e.message; }
+      };
+      $('pk-add').onclick = async () => {
+        const msg = $('pk-msg'); msg.textContent = '';
+        try {
+          const { options } = await post({ action: 'reg-options' });
+          const response = await startRegistration({ optionsJSON: options });
+          await post({ action: 'reg-verify', response });
+          msg.textContent = 'Added. Next time, tap Sign in with a passkey.'; paint(true);
+        } catch (e: any) { msg.textContent = quiet(e) ? '' : /InvalidState|excluded/i.test(String(e?.name) + e?.message) ? 'This device already has a passkey.' : e.message; }
+      };
+    </script>
     <div class="ek-bar" id="ek-bar" hidden>
       <span class="ek-msg" id="ek-msg" aria-live="polite"></span>
+      <div class="ek-hist" id="ek-hist" hidden><p class="ek-hh">Earlier versions of this page</p><ul id="ek-hlist"></ul></div>
+      <button class="ek-btn ghost" type="button" id="ek-history">History</button>
       <button class="ek-btn" type="button" id="ek-go">Edit text</button>
       <button class="ek-btn ghost" type="button" id="ek-reset" hidden>Undo my edits</button>
       <button class="ek-btn ghost" type="button" id="ek-cancel" hidden>Cancel</button>
@@ -189,7 +240,26 @@ const jump = [
       var go = document.getElementById('ek-go'), save = document.getElementById('ek-save'), cancel = document.getElementById('ek-cancel'), reset = document.getElementById('ek-reset'), msg = document.getElementById('ek-msg');
       var norm = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
       var live = [], editing = false, sure = 0;
-      function mode(on) { editing = on; document.body.classList.toggle('ek-on', on); go.hidden = on; save.hidden = cancel.hidden = reset.hidden = !on; }
+      // what counts as a change: the words and formatting, not attributes the page's animations add
+      var canon = function (h) { return String(h).replace(/<(\/?[a-z0-9]+)(\s[^>]*?)?(\/?)>/gi, function (m, t, attrs) { var href = /\shref="[^"]*"/i.exec(attrs || ''); return '<' + t.toLowerCase() + (href ? href[0] : '') + '>'; }).replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').trim(); };
+      var hbtn = document.getElementById('ek-history'), hbox = document.getElementById('ek-hist'), hlist = document.getElementById('ek-hlist');
+      function mode(on) { editing = on; document.body.classList.toggle('ek-on', on); go.hidden = hbtn.hidden = on; hbox.hidden = true; save.hidden = cancel.hidden = reset.hidden = !on; }
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      hbtn.onclick = function () {
+        if (!hbox.hidden) { hbox.hidden = true; return; }
+        hbox.hidden = false; hlist.innerHTML = '<li class="ek-hnone">Loading…</li>';
+        fetch('/api/text?path=' + encodeURIComponent(location.pathname), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+          var v = j.versions || [];
+          hlist.innerHTML = v.length ? v.map(function (x) {
+            var d = new Date(x.t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            return '<li><span><b>Before you ' + esc(x.n.charAt(0).toLowerCase() + x.n.slice(1)) + '</b><em>' + d + '</em></span><button class="link-btn" type="button" data-v="' + x.i + '">Restore</button></li>';
+          }).join('') : '<li class="ek-hnone">No earlier versions yet. Each time you save, the version before it is kept here.</li>';
+          hlist.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () {
+            if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again'; setTimeout(function () { b.dataset.sure = ''; b.textContent = 'Restore'; }, 3000); return; }
+            hbox.hidden = true; send({ path: location.pathname, restore: +b.dataset.v }, 'Restored. Updating the page…');
+          }; });
+        }).catch(function () { hlist.innerHTML = '<li class="ek-hnone">Couldn’t load the history.</li>'; });
+      };
       go.onclick = function () {
         msg.textContent = 'Getting the page ready…';
         fetch(location.pathname + location.search, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
@@ -200,7 +270,7 @@ const jump = [
             // text the page's own scripts fill in (timers, trackers…) isn't wording, so leave it alone
             if (!f || norm(f.textContent) !== norm(el.textContent)) return;
             el.innerHTML = f.innerHTML; el.setAttribute('contenteditable', 'true'); el.spellcheck = true;
-            live.push({ el: el, was: el.innerHTML });
+            live.push({ el: el, was: el.innerHTML, c: canon(el.innerHTML) });
           });
           mode(true); msg.textContent = live.length ? 'Tap any outlined text and type.' : 'Nothing on this page can be edited here.'; setTimeout(function () { if (editing) msg.textContent = ''; }, 4000);
         }).catch(function () { msg.textContent = 'Couldn’t load the page, try again.'; });
@@ -213,7 +283,7 @@ const jump = [
       save.onclick = function () {
         var edits = [];
         live.forEach(function (x) {
-          if (x.el.innerHTML === x.was) return;
+          if (canon(x.el.innerHTML) === x.c) return;
           var k = x.el.getAttribute('data-ek'), parts = k.split('|'), orig = parts.slice(1, -1).join('|');
           var plain = norm(x.el.textContent);
           if (!plain || (plain === orig && !x.el.querySelector('b,strong,i,em,u,a,mark'))) edits.push({ k: k, original: true });

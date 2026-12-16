@@ -1208,3 +1208,24 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
 
 /* Workout lists: every activity tag is the same width so titles and summaries line up */
 @media (min-width: 601px) { .xr-type { min-width: 7.4em; box-sizing: border-box; justify-self: start; } }
+
+/* Passkeys in the sign-in box */
+.pk-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font: 500 15px var(--sans); color: #fff; background: var(--accent); border: 0; border-radius: 12px; padding: 11px 14px; cursor: pointer; }
+.pk-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.secret-or { margin: 0; text-align: center; font: 13px var(--sans); color: var(--muted); }
+.pk-box { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pk-h { margin: 0; font: 600 14px var(--sans); color: var(--ink); }
+.pk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pk-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 14px/1.35 var(--sans); }
+.pk-list li span { display: grid; } .pk-list em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.pk-none { color: var(--muted); font-size: 13.5px !important; }
+.pk-box > .link-btn { justify-self: start; }
+/* Edit history */
+.ek-hist { flex-basis: 100%; order: -1; background: #fffaf8; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 16px 34px -18px rgba(40,10,16,.45); max-height: 50vh; overflow: auto; width: min(380px, calc(100vw - 32px)); margin-left: auto; }
+.ek-hh { margin: 0 0 6px; font: 600 14px var(--sans); color: var(--ink); }
+.ek-hist ul { list-style: none; margin: 0; padding: 0; }
+.ek-hist li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font: 14px/1.35 var(--sans); color: var(--ink); }
+.ek-hist li:first-child { border-top: 0; }
+.ek-hist li span { display: grid; min-width: 0; } .ek-hist b { font-weight: 500; overflow-wrap: anywhere; } .ek-hist em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.ek-hist .link-btn { white-space: nowrap; }
+.ek-hnone { color: var(--muted); }
