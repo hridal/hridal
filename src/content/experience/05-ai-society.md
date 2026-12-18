@@ -5,4 +5,4 @@ period: "Oct 2026 — Present"
 order: 5
 ---
 
-I'm on the AI Research Team, developing research projects, bringing in industry partners and helping projects get delivered. I helped with operations and logistics throughout the society's AI Week, which included talks with panellists from Anthropic and Google DeepMind and finished with Imperial AI Hack, a hackathon with 350 participants. I designed the branding and merchandise for the hackathon, and I help with logistics at every society event.
+I'm on the AI Research Team, where I develop AI research projects and bring in industry partners and projects for our next hackathon. I organised AI Week, which had panellists from Anthropic and Google DeepMind and drew more than 1,000 visitors, and I help with logistics and operations at every society event, including Imperial AI Hack, which had 350 participants. I also designed the branding and merchandise for the hackathon.

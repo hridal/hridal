@@ -49,13 +49,13 @@ export const me = {
     { label: 'Experience in', value: 'Consulting, AI and data' },
   ],
   education: [
-    { school: 'Imperial College London', detail: 'MEng Materials Science and Engineering', period: 'Sep 2024 — Jun 2028', body: 'Current modules: Materials Processing, Nanomaterials, Optoelectronics, Nuclear Fusion, Maths and Quantum Mechanics, Research Techniques, Entrepreneurship, Managerial Economics, and Mathematics and Computing.' },
+    { school: 'Imperial College London', detail: 'MEng Materials Science and Engineering', period: 'Sep 2024 — Jun 2028', body: 'Relevant modules include Mathematics and Computing, Managerial Economics, Theory and Simulation, and Entrepreneurship.' },
     { school: 'Kendrick School', detail: 'A Levels: Mathematics, Physics, Philosophy; AS Economics, AS Further Mathematics. Gold Medal, British Physics Olympiad; Gold Award, UKMT Senior Mathematical Challenge.', period: 'Sep 2017 — Jun 2024' },
   ],
   projects: [
-    { title: 'Portfolio risk dashboard', period: 'Oct 2026 \u2014 Present', body: 'Before I started investing I wanted to understand how the portfolios I was considering actually behave, so I built a dashboard in Python that compares four of them since 2012. It replays each one through real market shocks like Covid and the 2022 bond sell-off, shows what fees and inflation cost over twenty years, and tests whether a lump sum beats investing monthly. I\u2019ve since added Market Watch, a second page that follows a watchlist of US stocks against the S&P 500, flags moves that were unusual for each one and splits them into what the market and sector explain and what is specific to the company, with the headlines from around each move. Every run checks its own data first, including against a second price source, and the whole thing rebuilds itself every weekday after the London and US closes through GitHub Actions. I also keep a decision journal in it so I can judge decisions by the reasoning, not just the outcome.' },
-    { title: 'Jewellness (Start-up)', period: 'Oct 2026 — Present', body: 'Jewellness is my start-up idea for fitness jewellery: a bracelet designed to track health and safety for women without looking like a tracker. The idea came from my own experience. I wanted something that did what a fitness tracker does but that I\u2019d actually want to wear, and I couldn\u2019t find it. It started in my Entrepreneurship module. I interviewed around 30 potential customers and 73% were interested, which told me the gap was real. I built the market sizing and financial model, and I\u2019m now testing demand with a low-cost pretotype.' },
-    { title: 'Materials property predictor', period: 'Oct 2025 — Present', body: 'This began as a university computing challenge where my models scored 100% on synthetic data, until I found that one column decided every label and the rest was noise. I rebuilt it on nearly 5,000 real, experimentally measured compounds, using only the chemical formula. It predicts whether a compound is a metal with 91.9% accuracy and estimates band gaps to within 0.40 eV on average, and it is live as an app.' },
+    { title: 'Portfolio risk dashboard', period: 'Oct 2026 \u2014 Present', body: 'Before I started investing I wanted to see how the portfolios I was considering actually behave, so I built a dashboard in Python that\u2019s live on GitHub Pages. It compares four portfolios made up of five ETFs on volatility, drawdown, one-day 99% VaR and returns, including how each one held up through five historical market shocks. Before every publish it runs 21 automated data checks, keeps a run log and warns me about missing prices or extreme moves. It also tracks how far each portfolio has drifted from its target weights and works out the trades needed to rebalance.' },
+    { title: 'Jewellness (Start-up)', period: 'Oct 2026 \u2014 Present', body: 'Jewellness is my start-up idea from my Entrepreneurship module, a luxury bracelet that discreetly tracks health and safety for women. The idea came from my own experience of not finding a tracker I\u2019d actually want to wear. I interviewed around 30 potential customers and nearly three-quarters were interested, so I built the financial model and tested demand with a fake-door website. It had 156 visitors and 32 sign-ups, a conversion rate of about 20% against my 15% target.' },
+    { title: 'Machine learning classification of materials', period: 'Oct 2025 \u2014 Dec 2025', body: 'For a university project I built a classification pipeline in Python on 5,000 alloy samples. Using five-fold cross-validation, I found that band gap on its own predicted the class as well as all ten measurements together, which would cut the lab tests needed from ten to one.' },
   ],
   skills: [
     { group: 'Technical', items: ['Python (data analysis, machine learning)', 'SQL', 'Excel (financial modelling)', 'PowerPoint', 'Git and GitHub', 'Claude Code'] },
@@ -63,6 +63,14 @@ export const me = {
     { group: 'Courses', items: ['AI Safety and Practices', 'Agile Foundations', 'Project Management Fundamentals'] },
     { group: 'Languages', items: ['English (native)', 'Hindi (fluent)', 'Gujarati (fluent)'] },
     { group: 'Interests', items: ['Investing and markets', 'Coding with AI', 'Web design', 'Digital design and UX', 'Writing essays', 'Netball', 'Bouldering', 'Drawing'] },
+  ],
+  // Skills as they are on my CV, shown on the Experience page.
+  cvSkills: [
+    { group: 'Technical', items: ['Excel (financial modelling, budget tracking)', 'SQL', 'Python (data analysis)', 'PowerPoint', 'Git and GitHub'] },
+    { group: 'Communication', items: ['LAMDA Public Speaking, Gold Medal with Distinction'] },
+    { group: 'Languages', items: ['English', 'Hindi (fluent)', 'Gujarati (fluent)'] },
+    { group: 'Courses', items: ['Project Management Fundamentals', 'Agile Foundations', 'AI Safety and Practices'] },
+    { group: 'Interests', items: ['Investing and markets', 'Coding with AI', 'Writing essays for hridal.com', 'Netball', 'Bouldering', 'Sketching'] },
   ],
   // What shows on the laptop screen on the About page (matches my LinkedIn).
   linkedin: {

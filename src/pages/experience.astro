@@ -25,7 +25,7 @@ const education = me.education.map(e => {
 });
 const projects = me.projects.map(p => {
   const m = p.title.match(/^(.*?)\s*\((.*)\)$/);
-  return { when: p.period, big: m ? m[1] : p.title, small: m ? m[2] : 'Project', logo: /Jewellness/.test(p.title) ? '/logos/jewellness.png' : /Materials/.test(p.title) ? logos['Imperial'] : undefined, html: (p as any).body ? `<p>${(p as any).body}</p>` : '' };
+  return { when: p.period, big: m ? m[1] : p.title, small: m ? m[2] : 'Project', logo: /Jewellness/.test(p.title) ? '/logos/jewellness.png' : /materials/i.test(p.title) ? logos['Imperial'] : undefined, html: (p as any).body ? `<p>${(p as any).body}</p>` : '' };
 });
 const groups = [
   { id: 'tl-work', title: 'Work', items: work },
@@ -69,7 +69,7 @@ const groups = [
       ))}
 
       <h4 id="skills">Skills</h4>
-      <div class="skills">{me.skills.map(s => <div><span>{s.group}</span><div class="tags">{s.items.map(i => <em>{i}</em>)}</div></div>)}</div>
+      <div class="skills">{me.cvSkills.map(s => <div><span>{s.group}</span><div class="tags">{s.items.map(i => <em>{i}</em>)}</div></div>)}</div>
       {hasCv && <div class="actions"><a class="btn solid" href="/cv.pdf" download>Download full CV (PDF)</a></div>}
     </div>
   </section>
