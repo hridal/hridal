@@ -44,28 +44,80 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <h4 class="gf-h">The gym floor</h4>
             <p class="gf-count" id="gf-count" aria-live="polite">Checking who’s here…</p>
           </div>
-          <svg class="gf-scene" viewBox="0 0 800 340" role="img" aria-label="An illustrated gym with a climbing wall, a squat rack, benches, mats and a treadmill. People training right now stand at the station they're using.">
-            <rect class="g-wall" width="800" height="200"/>
-            <rect class="g-floor" y="200" width="800" height="140"/>
-            <line class="g-skirt" x1="0" y1="200" x2="800" y2="200"/>
-            <!-- climbing wall -->
-            <path class="g-panel" d="M28 200 V46 L150 30 L170 120 L160 200 Z"/>
-            <g class="g-holds"><circle cx="58" cy="176" r="5" class="h1"/><circle cx="92" cy="160" r="4" class="h2"/><circle cx="70" cy="132" r="5" class="h3"/><circle cx="112" cy="122" r="4" class="h1"/><circle cx="84" cy="98" r="5" class="h2"/><circle cx="128" cy="84" r="4" class="h3"/><circle cx="100" cy="62" r="5" class="h1"/><circle cx="140" cy="54" r="4" class="h2"/><circle cx="54" cy="80" r="4" class="h3"/><circle cx="148" cy="150" r="4" class="h1"/><circle cx="118" cy="182" r="4" class="h3"/></g>
-            <!-- squat rack -->
-            <g class="g-kit"><rect x="222" y="70" width="8" height="130" rx="2"/><rect x="300" y="70" width="8" height="130" rx="2"/><rect x="218" y="66" width="94" height="7" rx="2"/>
-              <rect x="196" y="118" width="138" height="5" rx="2.5" class="g-bar"/><rect x="200" y="104" width="10" height="33" rx="3" class="g-plate"/><rect x="320" y="104" width="10" height="33" rx="3" class="g-plate"/><rect x="190" y="110" width="8" height="21" rx="2" class="g-plate2"/><rect x="332" y="110" width="8" height="21" rx="2" class="g-plate2"/></g>
-            <!-- bench and dumbbells -->
-            <g class="g-kit"><rect x="372" y="160" width="96" height="11" rx="5"/><rect x="384" y="171" width="6" height="29"/><rect x="450" y="171" width="6" height="29"/><path d="M372 162 L360 126 L372 122 L386 160 Z"/>
-              <rect x="478" y="150" width="34" height="5" rx="2"/><rect x="480" y="155" width="4" height="45"/><rect x="506" y="155" width="4" height="45"/>
-              <g class="g-db"><rect x="482" y="140" width="5" height="10" rx="1.5"/><rect x="487" y="143" width="9" height="4"/><rect x="496" y="140" width="5" height="10" rx="1.5"/></g>
-              <g class="g-db"><rect x="482" y="176" width="5" height="10" rx="1.5"/><rect x="487" y="179" width="9" height="4"/><rect x="496" y="176" width="5" height="10" rx="1.5"/></g></g>
-            <!-- mats -->
-            <g class="g-mats"><path d="M548 196 L566 172 L640 172 L630 196 Z" class="m1"/><circle cx="650" cy="182" r="12" class="g-ball"/><rect x="560" y="140" width="26" height="9" rx="4.5" class="g-roll"/></g>
+          <div class="gf-scroll" id="gf-scroll"><svg class="gf-scene" id="gf-scene" viewBox="0 0 900 320" role="img" aria-label="An illustrated gym with a climbing wall, a squat rack, a bench with dumbbells, an exercise mat and a treadmill. Everyone training right now is shown doing their exercise at the right station.">
+            <defs>
+              <linearGradient id="g-mirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3edf0"/><stop offset="1" stop-color="#cfdde2"/></linearGradient>
+              <pattern id="g-tiles" width="60" height="70" patternUnits="userSpaceOnUse"><rect width="60" height="70" fill="#d6cabe"/><path d="M0 0 H60 M0 0 V70" stroke="#cbbdb0" stroke-width="1.5"/></pattern>
+            </defs>
+            <rect class="g-wall" width="900" height="250"/>
+            <rect y="30" width="900" height="6" class="g-band"/>
+            <rect y="250" width="900" height="70" fill="url(#g-tiles)"/>
+            <line class="g-skirt" x1="0" y1="250" x2="900" y2="250"/>
+
+            <!-- climbing wall: angled panels, volumes, holds and a crash mat -->
+            <g class="g-climb">
+              <path class="g-panel" d="M18 250 V78 L98 62 L104 250 Z"/>
+              <path class="g-panel2" d="M98 62 L168 54 L182 128 L176 250 L104 250 Z"/>
+              <path class="g-vol" d="M60 150 L88 132 L92 170 Z"/><path class="g-vol2" d="M132 96 L164 104 L146 128 Z"/>
+              <g class="g-holds">
+                <circle cx="44" cy="214" r="5" class="h1"/><ellipse cx="78" cy="196" rx="6" ry="4" class="h2"/><circle cx="54" cy="168" r="4.5" class="h3"/><path d="M110 210 l8 -4 l2 7 z" class="h1"/><circle cx="130" cy="184" r="5" class="h2"/><ellipse cx="112" cy="150" rx="5" ry="3.5" class="h3"/><circle cx="76" cy="122" r="5" class="h1"/><circle cx="150" cy="150" r="4" class="h3"/><path d="M118 118 l9 -3 l-1 8 z" class="h2"/><circle cx="46" cy="104" r="4" class="h2"/><circle cx="96" cy="92" r="4.5" class="h3"/><circle cx="160" cy="82" r="4" class="h1"/><circle cx="140" cy="226" r="4" class="h1"/><circle cx="70" cy="230" r="3.5" class="h3"/>
+              </g>
+              <rect class="g-crash" x="10" y="244" width="182" height="14" rx="6"/>
+            </g>
+
+            <!-- squat rack on a lifting platform -->
+            <g class="g-rack">
+              <rect class="g-plat" x="196" y="248" width="160" height="10" rx="2"/>
+              <rect class="g-post back" x="232" y="94" width="6" height="156"/><rect class="g-post back" x="314" y="94" width="6" height="156"/>
+              <rect class="g-beam back" x="232" y="94" width="88" height="5"/>
+              <rect class="g-post" x="220" y="86" width="8" height="164" rx="1.5"/><rect class="g-post" x="326" y="86" width="8" height="164" rx="1.5"/>
+              <rect class="g-beam" x="218" y="84" width="118" height="7" rx="2"/>
+              <g class="g-holes">{[110,126,142,158,174,190,206,222].map(y => <><circle cx="224" cy={y} r="1.1"/><circle cx="330" cy={y} r="1.1"/></>)}</g>
+              <path class="g-hook" d="M228 160 h10 v8 h-4 v-4 h-6 z M326 160 h-10 v8 h4 v-4 h6 z"/>
+              <rect class="g-safety" x="214" y="196" width="126" height="3.5" rx="1.5"/>
+              <g class="idle-bar"><rect x="196" y="157" width="162" height="4" rx="2" class="g-bar"/><rect x="204" y="144" width="9" height="30" rx="2.5" class="g-plate"/><rect x="341" y="144" width="9" height="30" rx="2.5" class="g-plate"/><rect x="198" y="149" width="6" height="20" rx="2" class="g-plate2"/><rect x="350" y="149" width="6" height="20" rx="2" class="g-plate2"/></g>
+            </g>
+
+            <!-- clock -->
+            <g class="g-clock" transform="translate(366 70)"><circle r="15"/><line id="gc-h" x1="0" y1="0" x2="0" y2="-8"/><line id="gc-m" x1="0" y1="0" x2="0" y2="-11"/><circle r="1.6" class="gc-pin"/></g>
+
+            <!-- bench, mirror and dumbbell rack -->
+            <g class="g-benchzone">
+              <rect x="390" y="80" width="150" height="120" rx="3" fill="url(#g-mirror)" class="g-mirror"/><path d="M410 186 L470 96 M430 190 L488 104" class="g-shine"/>
+              <rect class="g-pad" x="398" y="214" width="86" height="9" rx="4.5"/>
+              <rect class="g-frame" x="404" y="223" width="74" height="4" rx="1"/><rect class="g-frame" x="410" y="227" width="5" height="23"/><rect class="g-frame" x="466" y="227" width="5" height="23"/><rect class="g-frame" x="402" y="247" width="18" height="3" rx="1"/><rect class="g-frame" x="462" y="247" width="18" height="3" rx="1"/>
+              <g class="g-dbrack"><rect x="500" y="200" width="42" height="4" rx="1.5"/><rect x="500" y="224" width="42" height="4" rx="1.5"/><rect x="503" y="204" width="4" height="46"/><rect x="535" y="204" width="4" height="46"/>
+                <g class="g-db"><rect x="504" y="191" width="5" height="9" rx="1.5"/><rect x="509" y="194" width="7" height="3"/><rect x="516" y="191" width="5" height="9" rx="1.5"/><rect x="524" y="192" width="4" height="8" rx="1.5"/><rect x="528" y="194" width="6" height="3"/><rect x="534" y="192" width="4" height="8" rx="1.5"/>
+                <rect x="504" y="214" width="6" height="10" rx="1.5"/><rect x="510" y="217" width="6" height="3"/><rect x="516" y="214" width="6" height="10" rx="1.5"/><rect x="524" y="215" width="5" height="9" rx="1.5"/><rect x="529" y="217" width="5" height="3"/><rect x="534" y="215" width="5" height="9" rx="1.5"/></g></g>
+              <g class="idle-db"><g transform="translate(426 210)"><rect x="-7" y="-4" width="4" height="8" rx="1.3"/><rect x="-3" y="-1.5" width="6" height="3"/><rect x="3" y="-4" width="4" height="8" rx="1.3"/></g><g transform="translate(456 210)"><rect x="-7" y="-4" width="4" height="8" rx="1.3"/><rect x="-3" y="-1.5" width="6" height="3"/><rect x="3" y="-4" width="4" height="8" rx="1.3"/></g></g>
+            </g>
+
+            <!-- exercise mat, ball and foam roller -->
+            <g class="g-matzone">
+              <path class="g-mat" d="M566 254 L586 236 L702 236 L690 254 Z"/><path class="g-matline" d="M576 245 L696 245"/>
+              <circle class="g-ball" cx="706" cy="222" r="16"/><path class="g-ballline" d="M692 214 Q706 224 720 214"/>
+              <rect class="g-roll" x="560" y="216" width="40" height="12" rx="6"/><line class="g-rolline" x1="572" y1="216" x2="572" y2="228"/><line class="g-rolline" x1="588" y1="216" x2="588" y2="228"/>
+              <g class="g-kb"><path d="M548 250 a9 9 0 1 1 18 0 z"/><path d="M551 242 a6 7 0 0 1 12 0" class="g-kbh"/></g>
+            </g>
+
             <!-- treadmill -->
-            <g class="g-kit"><path d="M680 200 L690 176 L782 186 L784 200 Z"/><rect x="756" y="110" width="7" height="72" rx="2" transform="rotate(8 760 146)"/><rect x="738" y="102" width="42" height="14" rx="4" class="g-screen"/></g>
-            <text class="gf-lab" data-st="wall" x="98" y="222" text-anchor="middle">Climbing wall</text><text class="gf-lab" data-st="legs" x="266" y="222" text-anchor="middle">Squat rack</text><text class="gf-lab" data-st="upper" x="440" y="222" text-anchor="middle">Benches and weights</text><text class="gf-lab" data-st="core" x="600" y="222" text-anchor="middle">Mats</text><text class="gf-lab" data-st="cardio" x="732" y="222" text-anchor="middle">Cardio</text>
+            <g class="g-tread">
+              <path class="g-deck" d="M738 250 L746 232 L862 236 L872 250 Z"/>
+              <path class="g-belt" d="M750 233 L858 236"/>
+              <rect class="g-hood" x="846" y="230" width="34" height="20" rx="5"/>
+              <path class="g-upright" d="M862 236 L846 150"/><path class="g-upright" d="M868 234 L852 150"/>
+              <path class="g-rail" d="M846 158 L792 170"/>
+              <rect class="g-console" x="826" y="136" width="44" height="18" rx="4"/><rect class="g-screen" x="833" y="140" width="30" height="8" rx="2"/>
+            </g>
+
+            <text class="gf-lab" data-st="wall" x="98" y="280" text-anchor="middle">Climbing wall</text>
+            <text class="gf-lab" data-st="legs" x="276" y="280" text-anchor="middle">Squat rack</text>
+            <text class="gf-lab" data-st="upper" x="462" y="280" text-anchor="middle">Bench and dumbbells</text>
+            <text class="gf-lab" data-st="core" x="636" y="280" text-anchor="middle">Mats</text>
+            <text class="gf-lab" data-st="cardio" x="808" y="280" text-anchor="middle">Cardio</text>
             <g id="gf-people"></g>
-          </svg>
+          </svg></div>
+          <p class="gf-swipe" aria-hidden="true">Swipe to see the whole gym</p>
           <ul class="gf-list" id="gf-list"></ul>
           <p class="gf-msg" id="gf-msg" aria-live="polite"></p>
         </div>
@@ -451,10 +503,10 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     document.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => { if (!cur) return; cur.climbs.push({ grade: b.dataset.grade, result, attempts: 0 }); const fresh = save(); paintClimbs(); celebrate(fresh); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
 
     // rest timer between sets
-    function startRest(sec = 90) { rest = Date.now() + sec * 1000; $('xt-rest').hidden = false; clearInterval(restTimer); restTimer = setInterval(restTick, 250); restTick(); }
+    function startRest(sec = 90) { rest = Date.now() + sec * 1000; if (cur) { cur.restUntil = rest; save(); } $('xt-rest').hidden = false; clearInterval(restTimer); restTimer = setInterval(restTick, 250); restTick(); }
     function restTick() { const left = rest - Date.now(); if (left <= 0) { clearInterval(restTimer); $('xt-rest-t').textContent = 'done'; beep(); setTimeout(() => { $('xt-rest').hidden = true; }, 2500); return; } $('xt-rest-t').textContent = clock(left); }
-    $('xt-rest-add').onclick = () => { rest += 30000; restTick(); };
-    $('xt-rest-skip').onclick = () => { clearInterval(restTimer); $('xt-rest').hidden = true; };
+    $('xt-rest-add').onclick = () => { rest += 30000; if (cur) { cur.restUntil = rest; save(); } restTick(); };
+    $('xt-rest-skip').onclick = () => { clearInterval(restTimer); $('xt-rest').hidden = true; if (cur) { cur.restUntil = 0; save(); } };
     function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .55); } catch (e) {} }
 
     $('xt-finish').onclick = async () => {
@@ -488,13 +540,13 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function nowOf(w) {
       if (!w) return null;
       if (w.type === 'climb') { const c = w.climbs || [], sent = c.filter(x => x.result !== 'project'), top = sent.reduce((a, x) => Math.max(a, GR.indexOf(x.grade)), -1), l = c[c.length - 1];
-        return { type: 'climb', title: w.title || 'Bouldering', station: 'wall', on: 'Bouldering', set: '', last: l ? `${l.grade} ${l.result === 'flash' ? 'flashed' : l.result === 'project' ? 'working on it' : 'sent'}` : 'Warming up', done: c.length ? `${sent.length} sent${top >= 0 ? `, top ${GR[top]}` : ''}` : '' }; }
+        return { rest: 0, type: 'climb', title: w.title || 'Bouldering', station: 'wall', on: 'Bouldering', set: '', last: l ? `${l.grade} ${l.result === 'flash' ? 'flashed' : l.result === 'project' ? 'working on it' : 'sent'}` : 'Warming up', done: c.length ? `${sent.length} sent${top >= 0 ? `, top ${GR[top]}` : ''}` : '' }; }
       const ex = w.exercises || []; const e = ex.find(x => x.sets.some(s => !s.done)) || ex[ex.length - 1];
       let sets = 0; ex.forEach(x => x.sets.forEach(s => { if (s.done) sets++; }));
       if (!e) return { type: 'gym', title: w.title || 'Gym session', station: 'core', on: 'Warming up', set: '', last: '', done: '' };
       const d = e.sets.filter(s => s.done), u = unit(e.name), ls_ = d[d.length - 1];
       const fmt = s => u === 'reps' ? (s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} reps`) : `${s.reps}${u === 's' ? 's' : ' min'}`;
-      return { type: 'gym', title: w.title || 'Gym session', station: stationOf(e.name), on: e.name.replace(/ \((seconds|minutes)\)/i, ''),
+      return { rest: +w.restUntil || 0, type: 'gym', title: w.title || 'Gym session', station: stationOf(e.name), on: e.name.replace(/ \((seconds|minutes)\)/i, ''),
         set: d.length < e.sets.length ? `Set ${d.length + 1} of ${e.sets.length}` : 'All sets done', last: ls_ && ls_.reps > 0 ? `Last set ${fmt(ls_)}` : '', done: sets ? `${sets} set${sets === 1 ? '' : 's'} done` : '' };
     }
     async function gcall(body) {
@@ -516,18 +568,62 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       floor.slice().sort((a, b) => (a.since || 0) - (b.since || 0)).forEach(p => list.push({ ...p, me: p.id === GF.id, name: p.name || 'A friend' }));
       return list;
     }
-    const SLOTS = { wall: 98, legs: 266, upper: 440, core: 600, cardio: 732 }, OFF = [[-36, 264], [36, 264], [-36, 316], [36, 316]];
+    // Stick figures: each pose is a set of joints; SMIL animates between them so the figure does the exercise.
+    const J = (o) => o; // poses written as {head, sh, hip, le, lh, re, rh, lk, lf, rk, rf}: [x, y] from the feet
+    const POSE = {
+      stand: J({ head: [0, -92], sh: [0, -78], hip: [0, -46], le: [-6, -64], lh: [-7, -50], re: [6, -64], rh: [8, -51], lk: [-3, -23], lf: [-5, 0], rk: [3, -23], rf: [5, 0] }),
+    };
+    const MOVES = {
+      legs: { at: [276, 248], dur: 2.6, ease: true, poses: [
+        J({ head: [2, -92], sh: [0, -78], hip: [-2, -46], le: [-10, -68], lh: [2, -79], re: [-8, -67], rh: [4, -78], lk: [2, -23], lf: [2, 0], rk: [-3, -23], rf: [-4, 0] }),
+        J({ head: [8, -64], sh: [2, -52], hip: [-18, -27], le: [-8, -42], lh: [6, -54], re: [-6, -41], rh: [8, -53], lk: [4, -22], lf: [2, 0], rk: [1, -21], rf: [-4, 0] })],
+        carry: { shape: '<rect x="-80" y="-2" width="160" height="4" rx="2" class="g-bar"/><rect x="-72" y="-15" width="9" height="30" rx="2.5" class="g-plate"/><rect x="63" y="-15" width="9" height="30" rx="2.5" class="g-plate"/><rect x="-78" y="-10" width="6" height="20" rx="2" class="g-plate2"/><rect x="72" y="-10" width="6" height="20" rx="2" class="g-plate2"/>', at: p => [p.lh[0], p.lh[1] - 2] }, rest: [300, 248] },
+      upper: { at: [446, 248], dur: 2.2, ease: true, poses: [
+        J({ head: [-42, -33], sh: [-30, -31], hip: [4, -31], le: [-42, -36], lh: [-32, -45], re: [-39, -35], rh: [-29, -44], lk: [24, -27], lf: [27, -3], rk: [21, -26], rf: [22, -2] }),
+        J({ head: [-42, -33], sh: [-30, -31], hip: [4, -31], le: [-30, -45], lh: [-30, -58], re: [-27, -45], rh: [-27, -58], lk: [24, -27], lf: [27, -3], rk: [21, -26], rf: [22, -2] })],
+        carry: { shape: '<rect x="-7" y="-4" width="4" height="8" rx="1.3"/><rect x="-3" y="-1.5" width="6" height="3"/><rect x="3" y="-4" width="4" height="8" rx="1.3"/>', at: p => p.lh, cls: 'g-dbm' }, rest: [492, 250] },
+      core: { at: [632, 244], dur: 2, ease: true, poses: [
+        J({ head: [-34, -10], sh: [-22, -8], hip: [10, -8], le: [-28, -22], lh: [-38, -14], re: [-26, -20], rh: [-36, -12], lk: [24, -25], lf: [36, -5], rk: [22, -24], rf: [33, -4] }),
+        J({ head: [-28, -31], sh: [-18, -22], hip: [10, -8], le: [-14, -36], lh: [-28, -36], re: [-12, -34], rh: [-26, -34], lk: [24, -25], lf: [36, -5], rk: [22, -24], rf: [33, -4] })], rest: [676, 250] },
+      cardio: { at: [800, 249], dur: .62, ease: false, poses: [
+        J({ head: [5, -106], sh: [4, -92], hip: [0, -60], le: [-8, -82], lh: [-12, -70], re: [12, -82], rh: [18, -92], lk: [4, -37], lf: [0, -15], rk: [-6, -40], rf: [-22, -30] }),
+        J({ head: [5, -104], sh: [4, -90], hip: [0, -58], le: [12, -80], lh: [18, -90], re: [-8, -80], rh: [-12, -68], lk: [-6, -38], lf: [-22, -28], rk: [4, -35], rf: [0, -15] })], rest: [800, 232] },
+      wall: { at: [96, 236], dur: 1.7, ease: true, poses: [
+        J({ head: [0, -96], sh: [0, -82], hip: [0, -50], le: [-14, -96], lh: [-20, -112], re: [12, -72], rh: [20, -86], lk: [-12, -34], lf: [-14, -14], rk: [12, -38], rf: [10, -22] }),
+        J({ head: [0, -102], sh: [0, -88], hip: [0, -56], le: [-12, -78], lh: [-20, -92], re: [14, -102], rh: [20, -118], lk: [-12, -42], lf: [-10, -28], rk: [12, -36], rf: [14, -16] })], rest: [150, 246] },
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pt = (j, k) => j[k].join(',');
+    const paths = j => [`M${pt(j, 'sh')} L${pt(j, 'hip')}`, `M${pt(j, 'lh')} L${pt(j, 'le')} L${pt(j, 'sh')} L${pt(j, 're')} L${pt(j, 'rh')}`, `M${pt(j, 'lf')} L${pt(j, 'lk')} L${pt(j, 'hip')} L${pt(j, 'rk')} L${pt(j, 'rf')}`];
+    function figure(m, poses, cls, label) {
+      // poses [a, b]: loop a -> b -> a (or a -> b -> a straight through for running)
+      const seq = poses.length > 1 && !still ? [poses[0], poses[1], poses[0]] : [poses[poses.length > 1 && still ? 1 : 0]];
+      const anim = (attr, vals) => seq.length > 1 ? `<animate attributeName="${attr}" dur="${m.dur}s" repeatCount="indefinite" values="${vals.join(';')}"${m.ease ? ' calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"' : ''}/>` : '';
+      const P = seq.map(paths);
+      const body = [0, 1, 2].map(i => `<path d="${P[0][i]}">${anim('d', P.map(x => x[i]))}</path>`).join('');
+      const head = `<circle class="gf-head" cx="${seq[0].head[0]}" cy="${seq[0].head[1]}" r="7">${anim('cx', seq.map(j => j.head[0]))}${anim('cy', seq.map(j => j.head[1]))}</circle>`;
+      let carry = '';
+      if (m.carry) { const xy = seq.map(m.carry.at); carry = `<g class="${m.carry.cls || ''}" transform="translate(${xy[0].join(' ')})">${seq.length > 1 ? `<animateTransform attributeName="transform" type="translate" dur="${m.dur}s" repeatCount="indefinite" values="${xy.map(v => v.join(' ')).join(';')}"${m.ease ? ' calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"' : ''}/>` : ''}${m.carry.shape}</g>`; }
+      return `<g class="gf-fig ${cls}" transform="translate(${m.at.join(' ')})"><title>${esc(label)}</title><g class="gf-body">${body}</g>${head}${carry}</g>`;
+    }
+    const restingNow = p => +p.rest > Date.now();
+    const SLOTS = { wall: 98, legs: 276, upper: 462, core: 636, cardio: 808 };
     function paintFloor() {
       if (!GF) return;
       const all = everyone(), at = {};
       $('gym-floor').dataset.empty = String(!all.length);
       $('gf-count').textContent = !all.length ? 'Nobody’s training right now' : `${all.length} training right now`;
       document.querySelectorAll('.gf-lab').forEach(t => t.classList.toggle('busy', all.some(p => p.station === t.dataset.st)));
-      $('gf-people').innerHTML = all.map(p => {
-        const st = SLOTS[p.station] ? p.station : 'core', i = at[st] = (at[st] || 0) + 1;
-        if (i > OFF.length) return '';
-        const [dx, y] = OFF[i - 1], x = SLOTS[st] + dx, nm = p.me ? 'You' : p.name;
-        return `<g class="gf-p${p.host ? ' host' : ''}${p.me ? ' me' : ''}" style="--d:${(i - 1) * 0.08}s"><title>${esc(nm)}: ${esc(p.on)}</title><circle cx="${x}" cy="${y - 14}" r="14"/><text class="gf-i" x="${x}" y="${y - 9.5}" text-anchor="middle">${esc(initial(nm))}</text><text class="gf-n" x="${x}" y="${y + 18}" text-anchor="middle">${esc(nm.length > 9 ? nm.slice(0, 8) + '…' : nm)}</text></g>`;
+      const byStation = {}; all.forEach(p => { const st = MOVES[p.station] ? p.station : 'core'; (byStation[st] = byStation[st] || []).push(p); });
+      const scene = $('gf-scene');
+      Object.keys(MOVES).forEach(st => { const g = byStation[st] || [], lead = g.find(p => !restingNow(p)) || g[0]; scene.dataset[st] = lead ? (restingNow(lead) ? 'rest' : 'busy') : ''; });
+      $('gf-people').innerHTML = Object.entries(byStation).map(([st, g]) => {
+        const m = MOVES[st], lead = g.find(p => p.host && !restingNow(p)) || g.find(p => !restingNow(p)) || g[0], resting = restingNow(lead);
+        const nm = p => p.me ? 'You' : p.name, cls = lead.host ? 'host' : lead.me ? 'me' : '';
+        const two = g.length === 2 ? `${nm(lead)} and ${nm(g.find(p => p !== lead))}` : '', label = two && two.length <= 16 ? two : nm(lead) + (g.length > 1 ? ` +${g.length - 1}` : '');
+        const fig = resting ? figure({ ...m, at: m.rest, carry: null }, [POSE.stand], cls, `${nm(lead)} is resting`) : figure(m, m.poses, cls, `${nm(lead)}: ${lead.on}`);
+        const x = SLOTS[st];
+        return fig + `<text class="gf-n ${cls}" x="${x}" y="302" text-anchor="middle">${esc(label)}${resting ? '<tspan class="gf-rest"> resting</tspan>' : ''}</text>`;
       }).join('');
       $('gf-list').innerHTML = all.length ? all.map(p => {
         const mine = ls.get(`hridal.gym.ch.${p.id}.${p.host ? (data.live && data.live.id) : p.since}`, false);
@@ -548,7 +644,10 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       });
       tickFloor(); paintJoin();
     }
-    function tickFloor() { document.querySelectorAll('.gf-t[data-since]').forEach(el => { const t = +el.dataset.since; el.textContent = t ? clock(Date.now() - t) : ''; }); }
+    let restSig = '';
+    function tickFloor() {
+      const sig = GF ? everyone().map(p => restingNow(p) ? 1 : 0).join('') : ''; if (sig !== restSig) { const was = restSig; restSig = sig; if (was) paintFloor(); }
+      const d = new Date(), hh = $('gc-h'), mm = $('gc-m'); if (hh) { hh.setAttribute('transform', `rotate(${(d.getHours() % 12) * 30 + d.getMinutes() / 2})`); mm.setAttribute('transform', `rotate(${d.getMinutes() * 6})`); } document.querySelectorAll('.gf-t[data-since]').forEach(el => { const t = +el.dataset.since; el.textContent = t ? clock(Date.now() - t) : ''; }); }
     function paintJoin() {
       if (!GF) return;
       const show = !!cur && !key; $('gf-join').hidden = !show; if (!show) return;

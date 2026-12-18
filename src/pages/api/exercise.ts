@@ -17,6 +17,7 @@ function tidy(w: any) {
   return {
     id: txt(w?.id, 24), type: w?.type === 'climb' ? 'climb' : 'gym', title: txt(w?.title, 60),
     startedAt: +w?.startedAt || Date.now(), endedAt: w?.endedAt ? +w.endedAt : undefined,
+    restUntil: Math.max(0, Math.min(+w?.restUntil || 0, Date.now() + 15 * 60_000)),
     exercises: (Array.isArray(w?.exercises) ? w.exercises : []).slice(0, 30).map((e: any) => ({
       name: txt(e?.name, 50),
       sets: (Array.isArray(e?.sets) ? e.sets : []).slice(0, 20).map((s: any) => ({ reps: num(s?.reps, 1000), kg: num(s?.kg, 1000), done: !!s?.done, ...(s?.pb ? { pb: true } : {}) })),
