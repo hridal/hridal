@@ -18,7 +18,7 @@ function site(request: Request) {
   if (h === 'localhost' || /^hridal-7rew-[a-z0-9-]+\.vercel\.app$/.test(h) || h === 'hridal-7rew.vercel.app') return { rpID: h, origin: o.origin };
   throw new Error('Passkeys only work on hridal.com.');
 }
-const deviceName = (ua: string) => /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : 'This device';
+const deviceName = (ua: string) => /iPhone/.test(ua) ? 'iPhone (Face ID)' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : /Macintosh|Mac OS/.test(ua) ? 'Mac (Touch ID)' : /Windows/.test(ua) ? 'Windows PC' : 'This device';
 async function all(): Promise<Record<string, any>> {
   const [flat] = await redis([['HGETALL', KEYS]]); const out: Record<string, any> = {};
   if (Array.isArray(flat)) for (let i = 0; i < flat.length; i += 2) try { out[flat[i]] = JSON.parse(flat[i + 1]); } catch {}
@@ -75,7 +75,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       const options = await generateRegistrationOptions({
         rpName: 'hridal.com', rpID, userName: 'Hridal', userDisplayName: 'Hridal', userID: new TextEncoder().encode('hridal'),
         attestationType: 'none', excludeCredentials: Object.entries(keys).map(([id, k]) => ({ id, transports: k.tr })),
-        authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
+        // use the device's own Touch ID / Face ID, not a phone, QR code or security key
+        preferredAuthenticatorType: 'localDevice',
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
       });
       await redis([['SET', 'pk:reg:' + sess, options.challenge, 'EX', TTL]]);
       return json({ options });
