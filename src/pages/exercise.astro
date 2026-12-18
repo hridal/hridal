@@ -66,16 +66,17 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             </g>
 
             <!-- squat rack on a lifting platform -->
-            <g class="g-rack" transform="translate(14 0)">
-              <rect class="g-plat" x="196" y="248" width="160" height="10" rx="2"/>
-              <rect class="g-post back" x="232" y="94" width="6" height="156"/><rect class="g-post back" x="314" y="94" width="6" height="156"/>
-              <rect class="g-beam back" x="232" y="94" width="88" height="5"/>
-              <rect class="g-post" x="220" y="86" width="8" height="164" rx="1.5"/><rect class="g-post" x="326" y="86" width="8" height="164" rx="1.5"/>
-              <rect class="g-beam" x="218" y="84" width="118" height="7" rx="2"/>
-              <g class="g-holes">{[110,126,142,158,174,190,206,222].map(y => <><circle cx="224" cy={y} r="1.1"/><circle cx="330" cy={y} r="1.1"/></>)}</g>
-              <path class="g-hook" d="M228 160 h10 v8 h-4 v-4 h-6 z M326 160 h-10 v8 h4 v-4 h6 z"/>
-              <rect class="g-safety" x="214" y="196" width="126" height="3.5" rx="1.5"/>
-              <g class="idle-bar"><rect x="196" y="157" width="162" height="4" rx="2" class="g-bar"/><rect x="204" y="144" width="9" height="30" rx="2.5" class="g-plate"/><rect x="341" y="144" width="9" height="30" rx="2.5" class="g-plate"/><rect x="198" y="149" width="6" height="20" rx="2" class="g-plate2"/><rect x="350" y="149" width="6" height="20" rx="2" class="g-plate2"/></g>
+            <g class="g-rack">
+              <rect class="g-plat" x="226" y="248" width="128" height="10" rx="2"/>
+              <rect class="g-post back" x="250" y="88" width="7" height="162" rx="1.5"/>
+              <rect class="g-post" x="314" y="82" width="9" height="168" rx="1.5"/>
+              <rect class="g-beam back" x="250" y="84" width="73" height="6" rx="2"/>
+              <rect class="g-beam" x="318" y="80" width="26" height="5" rx="2"/><circle class="g-pullbar" cx="342" cy="82" r="4"/>
+              <g class="g-holes">{[110,126,142,158,174,190,206,222].map(y => <circle cx="318.5" cy={y} r="1.1"/>)}</g>
+              <rect class="g-safety" x="248" y="193" width="80" height="4" rx="2"/>
+              <path class="g-hook" d="M314 162 h-12 v-8 h4 v4 h8 z"/>
+              <g class="idle-bar" transform="translate(304 164)"><circle r="13" class="g-plate"/><circle r="9" class="g-plate-in"/><circle r="2.6" class="g-bar"/></g>
+              <g class="g-tree" transform="translate(342 0)"><rect x="-2" y="192" width="4" height="58"/><rect x="-10" y="246" width="20" height="4" rx="1"/><circle cx="0" cy="214" r="10" class="g-plate"/><circle cx="0" cy="214" r="6" class="g-plate-in"/><circle cx="0" cy="234" r="8" class="g-plate2"/></g>
             </g>
 
             <!-- clock -->
@@ -86,20 +87,20 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
               <rect x="400" y="84" width="150" height="116" rx="3" fill="url(#g-mirror)" class="g-mirror"/><path d="M420 186 L480 100 M440 190 L498 108" class="g-shine"/>
               <rect class="g-pad" x="432" y="223" width="86" height="8" rx="4"/>
               <rect class="g-frame" x="438" y="231" width="74" height="4" rx="1"/><rect class="g-frame" x="444" y="235" width="5" height="15"/><rect class="g-frame" x="500" y="235" width="5" height="15"/><rect class="g-frame" x="436" y="247" width="18" height="3" rx="1"/><rect class="g-frame" x="496" y="247" width="18" height="3" rx="1"/>
-              <g class="g-dbrack" transform="translate(-118 0)"><rect x="500" y="200" width="42" height="4" rx="1.5"/><rect x="500" y="224" width="42" height="4" rx="1.5"/><rect x="503" y="204" width="4" height="46"/><rect x="535" y="204" width="4" height="46"/>
-                <g class="g-db"><rect x="504" y="191" width="5" height="9" rx="1.5"/><rect x="509" y="194" width="7" height="3"/><rect x="516" y="191" width="5" height="9" rx="1.5"/><rect x="524" y="192" width="4" height="8" rx="1.5"/><rect x="528" y="194" width="6" height="3"/><rect x="534" y="192" width="4" height="8" rx="1.5"/>
-                <rect x="504" y="214" width="6" height="10" rx="1.5"/><rect x="510" y="217" width="6" height="3"/><rect x="516" y="214" width="6" height="10" rx="1.5"/><rect x="524" y="215" width="5" height="9" rx="1.5"/><rect x="529" y="217" width="5" height="3"/><rect x="534" y="215" width="5" height="9" rx="1.5"/></g></g>
-              <g class="idle-db"><g transform="translate(462 219)"><rect x="-7" y="-4" width="4" height="8" rx="1.3"/><rect x="-3" y="-1.5" width="6" height="3"/><rect x="3" y="-4" width="4" height="8" rx="1.3"/></g><g transform="translate(490 219)"><rect x="-7" y="-4" width="4" height="8" rx="1.3"/><rect x="-3" y="-1.5" width="6" height="3"/><rect x="3" y="-4" width="4" height="8" rx="1.3"/></g></g>
+              <g class="g-dbrack"><path class="g-frame-s" d="M388 250 L398 206 L408 250 M410 250 L418 206 L426 250"/><rect class="g-frame" x="384" y="204" width="46" height="4" rx="1.5"/><rect class="g-frame" x="388" y="226" width="40" height="4" rx="1.5"/>
+                <path class="g-hex" transform="translate(392 198)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(404 198)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(416 198)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(427 198)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(394 221)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(406 221)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(418 221)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/></g>
+              <g class="idle-db"><path class="g-hex" transform="translate(524 245)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/><path class="g-hex" transform="translate(536 245)" d="M-5.5 0 L-2.8 -4.8 L2.8 -4.8 L5.5 0 L2.8 4.8 L-2.8 4.8 Z"/></g>
             </g>
 
             <!-- cable machine -->
             <g class="g-cables">
-              <rect class="g-post" x="715" y="58" width="8" height="192" rx="1.5"/><rect class="g-post" x="745" y="58" width="8" height="192" rx="1.5"/><rect class="g-beam" x="711" y="54" width="46" height="8" rx="2"/>
-              <rect class="g-stack" x="726" y="196" width="16" height="50" rx="1.5"/><path class="g-stackline" d="M726 206 h16 M726 216 h16 M726 226 h16 M726 236 h16"/>
-              <line class="g-cable g-cidle" x1="723" y1="66" x2="723" y2="150"/>
-              <circle class="g-pulley" cx="723" cy="66" r="5"/><circle class="g-pulley" cx="723" cy="122" r="4.5"/><circle class="g-pulley" cx="723" cy="154" r="4.5"/><circle class="g-pulley" cx="723" cy="228" r="4.5"/>
-              <rect class="g-handle g-cidle" x="719" y="150" width="8" height="12" rx="3"/>
-              <rect class="g-frame" x="704" y="247" width="64" height="4" rx="1"/>
+              <rect class="g-tower" x="724" y="56" width="30" height="194" rx="3"/>
+              <rect class="g-stack" x="731" y="190" width="16" height="54" rx="1.5"/><path class="g-stackline" d="M731 201 h16 M731 212 h16 M731 223 h16 M731 234 h16"/>
+              <rect class="g-track" x="718" y="62" width="6" height="186" rx="2"/>
+              <line class="g-cable g-cidle" x1="721" y1="66" x2="712" y2="150"/>
+              <circle class="g-pulley" cx="721" cy="66" r="5"/><circle class="g-pulley" cx="721" cy="122" r="4.5"/><circle class="g-pulley" cx="721" cy="154" r="4.5"/><circle class="g-pulley" cx="721" cy="228" r="4.5"/>
+              <rect class="g-handle g-cidle" x="707" y="148" width="8" height="12" rx="3"/>
+              <rect class="g-frame" x="710" y="247" width="52" height="4" rx="1"/>
             </g>
 
             <!-- exercise mat, ball and foam roller -->
@@ -580,7 +581,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     const restingNow = p => +p.rest > Date.now();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const SLOTS = { wall: 100, rack: 290, bench: 480, cables: 665, mats: 845, cardio: 1000 };
-    const REST = { wall: [150, 250], rack: [290, 250], bench: [398, 250], cables: [640, 250], mats: [845, 250], cardio: [1000, 236] };
+    const REST = { wall: [150, 250], rack: [290, 250], bench: [548, 250], cables: [640, 250], mats: [845, 250], cardio: [1000, 236] };
     const OLDST = { legs: 'rack', upper: 'bench', core: 'mats', warm: 'mats' };
     const GM = window.GymMoves;
     // the move someone is doing (older pages only sent a station, so work it out from the exercise name)
