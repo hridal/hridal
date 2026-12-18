@@ -7,7 +7,7 @@ import { redis, storeReady, json, clean, visible, voter, overLimit } from '../..
 export const prerender = false;
 
 const TTL = 12 * 60_000, MAX = 30;
-const STATIONS = ['legs', 'upper', 'core', 'cardio', 'wall', 'warm'];
+const STATIONS = ['wall', 'rack', 'bench', 'cables', 'mats', 'cardio'];
 const okId = (s: unknown) => /^[a-z0-9]{8,16}$/.test(String(s || ''));
 
 async function state() {
@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       let since = Math.min(Date.now(), +w.since || Date.now()); try { if (prev) since = JSON.parse(prev).since || since; } catch {}
       const spot = {
         name: visible(w.name, 20), type: w.type === 'climb' ? 'climb' : 'gym', title: visible(w.title, 40),
-        station: STATIONS.includes(w.station) ? w.station : 'warm',
+        station: STATIONS.includes(w.station) ? w.station : 'mats', move: /^[a-z0-9]{2,16}$/.test(String(w.move || '')) ? w.move : '',
         on: visible(w.on, 50), set: clean(w.set, 30), last: clean(w.last, 30), done: clean(w.done, 40), since,
         rest: Math.max(0, Math.min(+w.rest || 0, Date.now() + 15 * 60_000)),
       };

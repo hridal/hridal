@@ -1258,7 +1258,14 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
 .g-deck { fill: #3b2f32; } .g-belt { stroke: #6b5f60; stroke-width: 2; } .g-hood { fill: #4a3d40; }
 .g-upright, .g-rail { stroke: #3b2f32; stroke-width: 5; stroke-linecap: round; fill: none; } .g-rail { stroke-width: 3.5; }
 .g-console { fill: #3b2f32; } .g-screen { fill: #7fa3ad; }
-.gf-scene[data-legs="busy"] .idle-bar, .gf-scene[data-upper="busy"] .idle-db { display: none; }
+.gf-scene[data-rack-carry^="bar"] .idle-bar, .gf-scene[data-bench-carry^="db"] .idle-db, .gf-scene[data-cables-carry*="cable"] .g-cidle, .gf-scene[data-cardio-move="bike"] .g-tread { display: none; }
+.g-stack { fill: #2e2427; } .g-stackline { stroke: #6b5f60; stroke-width: 1.2; }
+.g-pulley { fill: #fffaf6; stroke: #3b2f32; stroke-width: 2.5; }
+.g-cable { stroke: #6b5f60; stroke-width: 1.6; }
+.g-handle { fill: #3b2f32; }
+.g-incline { stroke: #6c202d; stroke-width: 9; stroke-linecap: round; }
+.g-frame-s { stroke: #3b2f32; stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.g-seat { fill: #6c202d; } .g-flywheel { fill: #fffaf6; stroke: #3b2f32; stroke-width: 4; } .g-crank { fill: #3b2f32; }
 .gf-lab { font: 500 13px var(--sans); fill: #9a8a7e; transition: fill .3s; }
 .gf-lab.busy { fill: var(--accent); font-weight: 600; }
 /* the people */
@@ -1297,7 +1304,7 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
   .gf-scene { margin: 0 -4px; width: calc(100% + 8px); }
   .gf-scroll { overflow-x: auto; margin: 0 -14px; padding: 0 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .gf-scroll::-webkit-scrollbar { display: none; }
-  .gf-scroll .gf-scene { width: 760px; max-width: none; margin: 0; }
+  .gf-scroll .gf-scene { width: 900px; max-width: none; margin: 0; }
   .gf-swipe { display: block !important; }
   .gf-list li { grid-template-columns: 34px minmax(0, 1fr); }
   .gf-list li > :last-child { grid-column: 2; justify-self: start; }
