@@ -6,7 +6,7 @@ const app = 'https://materials-ml-predictor.streamlit.app/';
 <Base title="Materials property predictor" description="A machine learning model that predicts whether a compound is a metal and estimates its band gap from the formula alone, with a live app.">
   <article class="case">
     <a class="case-back" href="/projects">All projects</a>
-    <p class="case-kind">Personal project, started October 2025</p>
+    <p class="case-kind">University project from October to December 2025, rebuilt since</p>
     <h1>Materials property predictor</h1>
     <p class="case-lede">A model that takes a chemical formula and predicts whether the compound is a metal and what its band gap is, trained on nearly 5,000 real, experimentally measured compounds and available as a live app.</p>
 
@@ -29,7 +29,7 @@ const app = 'https://materials-ml-predictor.streamlit.app/';
     </dl>
 
     <h2>How it started</h2>
-    <p>This began as a university computing challenge on a synthetic dataset, where my models scored 100%. When I looked into why, I found that a single column, the band gap, decided every label exactly while the other seven measurements were random noise, which meant the perfect score said very little about whether the approach would work on real materials.</p>
+    <p>This began as a university project between October and December 2025, where I built a classification pipeline in Python on 5,000 alloy samples. Using 5-fold cross-validation, I found that the band gap on its own predicted the class as well as all ten measurements together, which would cut the lab tests needed from ten to one. It also meant that dataset said very little about whether the approach would work on real materials more broadly, so I kept going.</p>
 
     <h2>Rebuilding it on real data</h2>
     <p>I rebuilt the project on experimental data, using metal and non-metal labels for 4,921 compounds and measured band gaps for 4,604 of them, taken from Zhuo, Mansouri Tehrani and Brgoch (2018) as curated in the Matbench benchmark. The model only needs the chemical formula, so I turned each formula into 112 numbers describing its elements, such as the weighted average, range and spread of 22 properties like electronegativity and atomic radius, following the approach of Ward et al. (2016).</p>

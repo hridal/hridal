@@ -2,6 +2,9 @@
 export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { plan, planRoutines } from '../data/gym-plan';
+import { isAdmin } from '../lib/store';
+// Training notes are only for Hridal (they're about her own goals), so visitors' pages don't include them.
+const admin = await isAdmin(Astro.request);
 // Exercises offered in the tracker's "Add exercise" box. Anyone can type their own too.
 const library = [
   'Bench press', 'Incline dumbbell press', 'Dumbbell press', 'Push-up', 'Cable fly', 'Chest press machine',
@@ -175,10 +178,12 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
                 </div>
                 <p class="rt-msg" id="rt-msg" aria-live="polite"></p>
               </form>
-              <div class="rt-btns"><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
-              <div class="pc-how" id="plan-how" hidden>
-                <dl class="pc-notes">{plan.notes.map(n => <div><dt>{n.t}</dt><dd>{n.d}</dd></div>)}</dl>
-              </div>
+              {admin && <>
+                <div class="rt-btns"><button class="link-btn" type="button" id="plan-how-t" aria-expanded="false" aria-controls="plan-how">How it works</button></div>
+                <div class="pc-how" id="plan-how" hidden>
+                  <dl class="pc-notes">{plan.notes.map(n => <div><dt>{n.t}</dt><dd>{n.d}</dd></div>)}</dl>
+                </div>
+              </>}
             </section>
             <script type="application/json" id="plan-data" set:html={JSON.stringify(planRoutines())}></script>
             <p class="xt-q" id="xt-q-free">Or start from scratch</p>
@@ -274,7 +279,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <span class="host-msg" id="xh-msg"></span>
           </form>
           <div class="xh-panel" id="xh-panel" hidden>
-            <label class="hp-share"><input type="checkbox" id="xh-share" checked /> Show my workouts live on this page</label>
+            <label class="hp-share"><input type="checkbox" id="xh-share" /> Show my workouts live on this page</label>
             <p class="vault-note" id="vault-note" aria-live="polite"></p>
             <button class="link-btn" type="button" id="xh-out">Sign out</button>
           </div>
@@ -805,7 +810,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       if (hit) return `<p class="xe-aim up">You hit ${top} on every set last time. Add a little weight today (1–2.5 kg on dumbbells, 2.5–5 kg on a bar or machine).</p>`;
       return `<p class="xe-aim">Aim to beat last time: one more rep on any set at the same weight.</p>`;
     }
-    $('plan-how-t').onclick = () => { const open = $('plan-how').hidden; $('plan-how').hidden = !open; $('plan-how-t').setAttribute('aria-expanded', String(open)); $('plan-how-t').textContent = open ? 'Hide notes' : 'How it works'; };
+    if ($('plan-how-t')) $('plan-how-t').onclick = () => { const open = $('plan-how').hidden; $('plan-how').hidden = !open; $('plan-how-t').setAttribute('aria-expanded', String(open)); $('plan-how-t').textContent = open ? 'Hide notes' : 'How it works'; };
 
     // ---------- the routine builder ----------
     let editing = null, buildPw = 0;
@@ -1044,8 +1049,8 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function hostUI() { const on = !!key; paintRoutines(); if (on) loadMain(); $('xh-open').hidden = true; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
       $('xt-head').textContent = on ? 'My tracker' : 'Track your own workout'; liveNote(); if (data && data.enabled) paintRecent(); }
     function signOut(msg) { key = ''; hostUI(); $('xh-msg').textContent = msg || ''; }
-    $('xh-share').checked = ls.get('hridal.ex.share', true);
-    $('xh-share').onchange = () => { ls.set('hridal.ex.share', $('xh-share').checked); if (key) { if ($('xh-share').checked && cur) pushLive(); else call({ action: 'cancel' }, true); } liveNote(); };
+    $('xh-share').checked = ls.get('hridal.ex.live', false);
+    $('xh-share').onchange = () => { ls.set('hridal.ex.live', $('xh-share').checked); if (key) { if ($('xh-share').checked && cur) pushLive(); else call({ action: 'cancel' }, true); } liveNote(); };
     $('xh-open').onclick = () => { $('xh-form').hidden = false; $('xh-open').hidden = true; $('xh-pass').focus(); };
     $('xh-form').onsubmit = async e => {
       e.preventDefault(); $('xh-msg').textContent = 'Checking…';

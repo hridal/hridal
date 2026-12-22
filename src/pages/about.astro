@@ -30,23 +30,21 @@ const logoFor = (org: string) => li.logos[org] ?? (/Imperial/.test(org) ? li.log
                 <img class="pf-avatar" src={li.photo} alt="Hridal Gujrati" />
                 <div class="pf-top">
                   <div>
-                    <h3>{li.fullName} <span class="pf-tick" title="Verified">✓</span></h3>
+                    <h3>{li.fullName}</h3>
                     <p class="pf-headline">{li.headline}</p>
                     <p class="pf-loc">{li.location} · <a href={linkedin} target="_blank" rel="noopener">Contact info</a></p>
-                    <p class="pf-conn">{li.connections}</p>
                   </div>
                   <div class="pf-current"><img src={li.current.logo} alt="" /><span>{li.current.name}</span></div>
                 </div>
                 <a class="pf-btn" href={linkedin} target="_blank" rel="noopener">View on LinkedIn</a>
               </div>
               <div class="pf-sec"><h4>About</h4>{li.about.map(p => <p>{p}</p>)}</div>
-              <div class="pf-sec"><h4>Activity</h4><p class="pf-muted">{li.followers}</p>
+              <div class="pf-sec"><h4>Activity</h4>
                 {li.latestPost && (
                   <div class="pf-post pf-post-full">
-                    <div class="pp-head"><img src={li.photo} alt="" /><div><b>{li.fullName}</b><span>{li.headline}</span><span>{li.postAge}</span></div></div>
+                    <div class="pp-head"><img src={li.photo} alt="" /><div><b>{li.fullName}</b><span>{li.headline}</span></div></div>
                     <p class="pp-text">{li.latestPost}</p>
                     {li.postImage && <div class="pp-img"><img src={li.postImage} alt="Roland Berger logo" loading="lazy" /></div>}
-                    <div class="pp-stats"><span>{li.postStats.reactions} reactions</span><span>{li.postStats.comments} comments</span><span>{li.postStats.impressions} impressions</span></div>
                   </div>
                 )}
               </div>

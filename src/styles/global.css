@@ -541,7 +541,6 @@ nav a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
 .pf-item .pf-logo { display:grid; place-items:center; font-size: 14px; color: var(--ink); }
 img.pf-avatar { object-fit: cover; padding: 0; background: #fff; }
 .pf-top { display:flex; justify-content: space-between; gap: 14px; }
-.pf-tick { display:inline-grid; place-items:center; width: 16px; height: 16px; border: 1.5px solid #555; border-radius: 4px 4px 8px 8px; font-size: 10px; color: #555; vertical-align: 2px; margin-left: 4px; }
 .pf-loc a { color: var(--ink); font-weight: 500; text-decoration: none; }
 .pf-conn { margin: -6px 0 10px; font-size: 12px; color: #666; }
 .pf-current { display:flex; align-items:flex-start; gap: 8px; font-size: 12px; font-weight: 500; max-width: 150px; }

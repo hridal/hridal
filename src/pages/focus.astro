@@ -171,7 +171,7 @@ import Base from '../layouts/Base.astro';
             </div>
             <p class="t-status" id="t-status"></p>
             <div class="host-panel" id="host-panel" hidden>
-              <label class="hp-share"><input type="checkbox" id="hp-share" checked /> Show this session in the room</label>
+              <label class="hp-share"><input type="checkbox" id="hp-share" /> Show this session live in the room</label>
               <input id="hp-task" maxlength="80" placeholder="What visitors see, e.g. Nanomaterials problem sheet" aria-label="What visitors see" />
               <p class="hp-msg" id="hp-msg"></p>
               <p class="vault-note" id="vault-note" aria-live="polite"></p>
@@ -649,7 +649,7 @@ import Base from '../layouts/Base.astro';
     const panel = $('host-panel');
     const share = () => $('hp-share').checked;
     $('hp-task').value = store.get('hridal.room.task', '');
-    $('hp-share').checked = store.get('hridal.room.share', '1') === '1';
+    $('hp-share').checked = store.get('hridal.room.live', '0') === '1';
     function hostUI() { const on = !!key; panel.hidden = !on; $('host-open').hidden = true; $('host-form').hidden = true; room.classList.toggle('is-host', on); }
     async function broadcast(type, detail) {
       if (!key) return;
@@ -665,7 +665,7 @@ import Base from '../layouts/Base.astro';
       $('hp-msg').textContent = !r.ok ? 'Couldn’t reach the room. It’ll try again shortly.' : body.action === 'live' ? (d.run.paused ? 'The room sees you’re on a break.' : 'The room can see you’re studying.') : body.action === 'finish' && d.minutes >= 1 ? `Added ${mins(d.minutes)} to your week in the room.` : 'The room sees you’re not studying.';
     }
     ['change', 'finish', 'off'].forEach(t => addEventListener('focus:' + t, e => broadcast(t, e.detail)));
-    $('hp-share').onchange = () => { store.set('hridal.room.share', share() ? '1' : '0'); broadcast('change'); };
+    $('hp-share').onchange = () => { store.set('hridal.room.live', share() ? '1' : '0'); broadcast('change'); };
     $('hp-task').onchange = () => { store.set('hridal.room.task', $('hp-task').value.trim()); broadcast('change'); };
     setInterval(() => { const n = window.__focusNow && window.__focusNow(); if (key && n && n.run && share()) broadcast('change'); }, 45000);
     $('host-open').onclick = () => { $('host-form').hidden = false; $('host-open').hidden = true; $('host-pass').focus(); };

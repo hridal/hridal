@@ -70,7 +70,7 @@ const fullB: Session = {
 };
 
 const core: Session = {
-  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 35, focus: 'At home with a mat and light dumbbells. Deep core, posture, a tight waist and toned arms.',
+  id: 'plan-core', name: 'Mat Pilates', short: 'Core', minutes: 35, focus: 'At home with a mat and light dumbbells. Deep core, posture and arms.',
   warmup: [
     '1 minute of cat-cow on all fours, moving slowly with your breath.',
     'Lying on your back, 5 slow breaths: breathe out fully and feel your lower belly draw in towards your spine. That’s your deep core, and every exercise starts with it.',
