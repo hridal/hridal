@@ -1,18 +1,13 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { canSeeLive } from '../lib/store';
-// Whether she's studying live is only for her friends; everyone else just gets the study room.
-const seesLive = await canSeeLive(Astro.request);
 ---
-<Base title="Study with me" description="Take a seat in the study room alongside others, and keep your own timer, calendar and to-do list.">
+<Base title="Study with me" description="Study with Hridal: see when she's studying, take a seat in the room, and keep your own timer, calendar and to-do list.">
   <div class="tab-page focus">
     <section class="block stacked-full tool-page">
       <h2>Study with me</h2>
       <div>
-        {seesLive
-          ? <p class="lead-small">When I'm studying, the lamp in this room is on and you can see what I'm working on. Pull up a chair, pick what you're doing, and study alongside me and anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>
-          : <p class="lead-small">Pull up a chair, pick what you're doing, and study alongside anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>}
+        <p class="lead-small">When I'm studying, the lamp in this room is on. Pull up a chair, pick what you're doing, and study alongside me and anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>
 
         <!-- The room -->
         <div class="room" id="room" data-live="false" data-tod="day">
@@ -176,8 +171,8 @@ const seesLive = await canSeeLive(Astro.request);
             </div>
             <p class="t-status" id="t-status"></p>
             <div class="host-panel" id="host-panel" hidden>
-              <label class="hp-share"><input type="checkbox" id="hp-share" checked /> Show this session live to friends</label>
-              <input id="hp-task" maxlength="80" placeholder="What visitors see, e.g. Nanomaterials problem sheet" aria-label="What visitors see" />
+              <label class="hp-share"><input type="checkbox" id="hp-share" checked /> Show this session live in the room</label>
+              <input id="hp-task" maxlength="80" placeholder="What friends see, e.g. Nanomaterials problem sheet" aria-label="What friends see" />
               <p class="hp-msg" id="hp-msg"></p>
               <p class="vault-note" id="vault-note" aria-live="polite"></p>
               <button class="link-btn" type="button" id="host-out">Sign out</button>
@@ -542,9 +537,8 @@ const seesLive = await canSeeLive(Astro.request);
           ? `I’m on <b>${esc(h.task)}</b>${h.cat ? ` <span class="rs-cat" style="--c:${h.color}">${esc(h.cat)}</span>` : ''}`
           : `I’m <b>${esc(doing(h.cat))}</b>`;
       } else {
-        const friends = data.seesLive !== false;
-        $('rs-badge').textContent = friends ? 'Not studying right now' : 'The study room';
-        $('rs-line').innerHTML = friends ? 'The lamp is off, but you’re welcome to sit and study.' : 'Take a seat and study alongside whoever’s here.';
+        $('rs-badge').textContent = 'Not studying right now';
+        $('rs-line').innerHTML = 'The lamp is off, but you’re welcome to sit and study.';
       }
       $('rs-sub').dataset.company = company;
       // how many people are studying alongside you right now (your timer uses this to mark group sessions)

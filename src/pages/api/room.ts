@@ -30,7 +30,8 @@ async function groups(now: number, n: number, live: boolean) {
   return { group: g && n >= 2 ? { start: g.start, people: n } : null, groups: past };
 }
 
-// mine: Hridal herself (her week); live: Hridal or a friend (can see her studying live)
+// mine: Hridal herself (her week); live: Hridal or a friend (also see what exactly she's working on).
+// Everyone sees that she's studying and the type of study, but not the task she types in.
 async function state(mine = false, live = mine) {
   const now = Date.now();
   const [, ids, host, days] = await redis([
@@ -50,7 +51,7 @@ async function state(mine = false, live = mine) {
   if (!live) gs.groups = gs.groups.map((g: any) => ({ ...g, host: false }));
   return {
     enabled: true, now, seesLive: live, ...gs,
-    host: live && host ? JSON.parse(host) : null,
+    host: host ? (() => { const h = JSON.parse(host); return live ? h : { ...h, task: '' }; })() : null,
     people: (ids || []).map((id: string, i: number) => ({ id, ...who(acts?.[i]) })),
     ...(mine ? { week } : {}),
   };

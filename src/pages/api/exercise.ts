@@ -36,10 +36,10 @@ const publicLive = (w: any) => w && {
 };
 
 // Her workout details and past sessions only go to her; visitors just see that she's training.
-// withHistory: Hridal herself; seeLive: Hridal or one of her friends (everyone else never sees her live)
+// withHistory: Hridal herself (full workout and history). Everyone else sees only that she's training and which exercise and set.
 async function state(withHistory = false, seeLive = withHistory) {
   const [live, hist] = await redis([['GET', 'ex:live'], ['LRANGE', 'ex:history', 0, 59]]);
-  const w = live && seeLive ? JSON.parse(live) : null;
+  const w = live ? JSON.parse(live) : null;
   let reacts: Record<string, number> = {};
   if (w) {
     const res = await redis(REACTS.map(k => ['GET', `ex:react:${w.id}:${k}`]));
@@ -64,7 +64,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (!REACTS.includes(kind)) return json({ error: 'Unknown reaction.' }, 400);
       const me = await isAdmin(request), see = me || await canSeeLive(request);
       const [live] = await redis([['GET', 'ex:live']]);
-      if (!live || !see) return json(await state(me, see));
+      if (!live) return json(await state(me, see));
       const w = JSON.parse(live), who = voter(b, clientAddress);
       if (await overLimit(who.ip)) return json({ error: 'Too many from this network. Try again in a bit.' }, 429);
       const [first] = await redis([['SET', `ex:reacted:${w.id}:${kind}:${who.id}`, '1', 'NX', 'EX', LIVE_TTL]]);
