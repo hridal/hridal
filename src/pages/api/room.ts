@@ -12,12 +12,11 @@ const SEAT_TTL = 75_000;   // a seat is freed this long after its last heartbeat
 const HOST_TTL = 150;      // seconds the live status lasts without a heartbeat from Hridal's timer
 async function state() {
   const now = Date.now();
-  const [, ids, host, days, last] = await redis([
+  const [, ids, host, days] = await redis([
     ['ZREMRANGEBYSCORE', 'room:people', 0, now - SEAT_TTL],
     ['ZRANGE', 'room:people', 0, 40],
     ['GET', 'room:host'],
     ['HGETALL', 'room:days'],
-    ['GET', 'room:last'],
   ]);
   let acts: (string | null)[] = [];
   const who = (raw: string | null | undefined) => { if (!raw) return { act: 'Revising', name: '', task: '', since: now };
@@ -29,7 +28,6 @@ async function state() {
   return {
     enabled: true, now,
     host: host ? JSON.parse(host) : null,
-    last: last ? JSON.parse(last) : null,
     people: (ids || []).map((id: string, i: number) => ({ id, ...who(acts?.[i]) })),
     week,
   };

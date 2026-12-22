@@ -28,7 +28,8 @@ function tidy(w: any) {
   };
 }
 
-async function state() {
+// Her past sessions (with their dates) only go to her; visitors just see what's live.
+async function state(withHistory = false) {
   const [live, hist] = await redis([['GET', 'ex:live'], ['LRANGE', 'ex:history', 0, 59]]);
   const w = live ? JSON.parse(live) : null;
   let reacts: Record<string, number> = {};
@@ -36,12 +37,12 @@ async function state() {
     const res = await redis(REACTS.map(k => ['GET', `ex:react:${w.id}:${k}`]));
     REACTS.forEach((k, i) => reacts[k] = +(res[i] || 0));
   }
-  return { enabled: true, now: Date.now(), live: w, reacts, history: (hist || []).map((h: string) => JSON.parse(h)) };
+  return { enabled: true, now: Date.now(), live: w, reacts, ...(withHistory ? { history: (hist || []).map((h: string) => JSON.parse(h)) } : {}) };
 }
 
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ request }) => {
   if (!storeReady) return json({ enabled: false });
-  try { return json(await state()); } catch { return json({ enabled: false }, 503); }
+  try { return json(await state(await isAdmin(request))); } catch { return json({ enabled: false }, 503); }
 };
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
@@ -68,7 +69,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (action === 'live') {
       const w = tidy(b.workout); if (!w.id) return json({ error: 'No workout.' }, 400);
       await redis([['SET', 'ex:live', JSON.stringify(w), 'EX', LIVE_TTL]]);
-      return json(await state());
+      return json(await state(true));
     }
     if (action === 'finish') {
       const w = tidy(b.workout); if (!w.id) return json({ error: 'No workout.' }, 400);
@@ -76,15 +77,15 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       const res = await redis(REACTS.map(k => ['GET', `ex:react:${w.id}:${k}`]));
       const done = { ...w, reacts: Object.fromEntries(REACTS.map((k, i) => [k, +(res[i] || 0)])) };
       await redis([['DEL', 'ex:live'], ['LPUSH', 'ex:history', JSON.stringify(done)], ['LTRIM', 'ex:history', 0, 199]]);
-      return json(await state());
+      return json(await state(true));
     }
-    if (action === 'cancel') { await redis([['DEL', 'ex:live']]); return json(await state()); }
+    if (action === 'cancel') { await redis([['DEL', 'ex:live']]); return json(await state(true)); }
     if (action === 'delete') {
       // remove a past session from the public list (e.g. logged by mistake)
       const id = txt(b.id, 24); const [hist] = await redis([['LRANGE', 'ex:history', 0, 199]]);
       const hit = (hist || []).find((h: string) => JSON.parse(h).id === id);
       if (hit) await redis([['LREM', 'ex:history', 1, hit]]);
-      return json(await state());
+      return json(await state(true));
     }
     return json({ error: 'Unknown action.' }, 400);
   } catch { return json({ enabled: false }, 503); }

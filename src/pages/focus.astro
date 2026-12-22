@@ -531,8 +531,7 @@ import Base from '../layouts/Base.astro';
           : `I’m <b>${esc(doing(h.cat))}</b>`;
       } else {
         $('rs-badge').textContent = 'Not studying right now';
-        const l = data.last;
-        $('rs-line').innerHTML = l ? `Last session: <b>${esc(l.task || l.cat)}</b> for ${mins(l.minutes)}, ${ago(l.end)}.` : 'The lamp is off, but you’re welcome to sit and study.';
+        $('rs-line').innerHTML = 'The lamp is off, but you’re welcome to sit and study.';
       }
       $('rs-sub').dataset.company = company;
       renderWho(list); renderWeek(); tick();

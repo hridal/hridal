@@ -338,9 +338,8 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
           b.querySelector('b').textContent = n || ''; const mine = ls.get(`hridal.ex.r.${w.id}.${k}`, false); b.classList.toggle('on', mine); b.disabled = mine; });
       } else {
         $('xl-badge').textContent = 'Not training right now';
-        const last = (data.history || [])[0];
-        $('xl-title').textContent = last ? `Last session: ${last.title || typeName(last)}` : 'No sessions yet';
-        $('xl-sum').textContent = last ? `${typeName(last)}, ${ago(last.endedAt || last.startedAt)}. ${sum(last).line}.` : 'When I start a workout it’ll show up here.';
+        $('xl-title').textContent = 'Nothing on right now';
+        $('xl-sum').textContent = 'When I start a workout it’ll show up here, and you can send a wave or a cheer.';
         $('xl-body').innerHTML = '';
         $('xl-time').textContent = '';
       }
