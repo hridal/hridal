@@ -103,8 +103,13 @@ import Base from '../layouts/Base.astro';
             <ul id="who-list"></ul>
           </div>
 
+          <div class="room-groups" id="room-groups" hidden>
+            <p class="rw-head"><span>Group study sessions</span></p>
+            <ul id="rg-list"></ul>
+          </div>
+
           <div class="room-week" id="room-week" hidden>
-            <p class="rw-head"><span>My week in the room</span><b id="rw-total"></b></p>
+            <p class="rw-head"><span id="rw-title">Your week</span><b id="rw-total"></b></p>
             <div class="rw-bars" id="rw-bars"></div>
           </div>
 
@@ -192,7 +197,7 @@ import Base from '../layouts/Base.astro';
           </div>
           <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           <div class="cal-grid" id="cal-grid"></div>
-          <div class="cal-key"><span><i class="k0"></i>none</span><span><i class="k1"></i>&lt;1h</span><span><i class="k2"></i>1–3h</span><span><i class="k3"></i>3h+</span><span><i class="dot"></i>to-do due</span></div>
+          <div class="cal-key"><span><i class="k0"></i>none</span><span><i class="k1"></i>&lt;1h</span><span><i class="k2"></i>1–3h</span><span><i class="k3"></i>3h+</span><span><i class="dot"></i>to-do due</span><span><i class="grp"></i>group session</span></div>
           <div class="day-panel" id="day-panel" hidden></div>
         </div>
 
@@ -299,6 +304,8 @@ import Base from '../layouts/Base.astro';
     /* ---------- timer ---------- */
     const elapsedMs = () => !run ? 0 : run.accumulated + (run.paused ? 0 : Date.now() - run.startedAt);
     function tick() {
+      // note the most people you've studied alongside during this session
+      if (run && !run.paused && window.__roomAlongside) { const o = window.__roomAlongside(); if (o > (run.group || 0)) { run.group = o; save(K.run, run); } }
       const ms = elapsedMs(); const s = Math.floor(ms / 1000);
       const shown = target ? Math.max(0, target * 60 - s) : s;
       const h = Math.floor(shown / 3600), m = Math.floor(shown % 3600 / 60), sec = shown % 60;
@@ -336,7 +343,7 @@ import Base from '../layouts/Base.astro';
       const mins = elapsedMs() / 60000;
       emit('finish', { minutes: mins, cat: catOf(run.cat) });
       if (mins >= 1) {
-        sessions.push(Object.assign({ id: Date.now(), cat: run.cat, end: new Date().toISOString(), minutes: Math.round(mins * 10) / 10 }, run.note ? { note: run.note } : {}));
+        sessions.push(Object.assign({ id: Date.now(), cat: run.cat, end: new Date().toISOString(), minutes: Math.round(mins * 10) / 10 }, run.note ? { note: run.note } : {}, run.group ? { group: run.group } : {}));
         save(K.sessions, sessions);
         $('t-status').textContent = `Saved ${fmtMin(mins)} of ${catOf(run.cat).name}. Nice one.`;
       } else $('t-status').textContent = 'Sessions under a minute aren’t saved.';
@@ -370,14 +377,14 @@ import Base from '../layouts/Base.astro';
       const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
       $('cal-title').textContent = viewMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
-      const mins = {}; sessions.forEach(s => { const k = dkey(s.end); mins[k] = (mins[k] || 0) + s.minutes; });
+      const mins = {}, groupDays = {}; sessions.forEach(s => { const k = dkey(s.end); mins[k] = (mins[k] || 0) + s.minutes; if (s.group) groupDays[k] = true; });
       const due = {}; todos.filter(t => t.date && !t.done).forEach(t => (due[t.date] = due[t.date] || []).push(t));
       let html = '';
       for (let i = 0; i < lead; i++) html += '<span class="cal-cell empty"></span>';
       for (let d = 1; d <= days; d++) {
         const k = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const mm = mins[k] || 0, lvl = mm === 0 ? 0 : mm < 60 ? 1 : mm < 180 ? 2 : 3;
-        html += `<button class="cal-cell l${lvl}${k === todayKey() ? ' today' : ''}" data-day="${k}"><span class="d">${d}</span>${mm ? `<span class="m">${fmtMin(mm)}</span>` : ''}${due[k] ? `<span class="dots">${due[k].slice(0, 4).map(() => '<i></i>').join('')}</span>` : ''}</button>`;
+        html += `<button class="cal-cell l${lvl}${k === todayKey() ? ' today' : ''}" data-day="${k}"><span class="d">${d}</span>${mm ? `<span class="m">${fmtMin(mm)}</span>` : ''}${groupDays[k] ? '<span class="cal-grp" title="Group session"></span>' : ''}${due[k] ? `<span class="dots">${due[k].slice(0, 4).map(() => '<i></i>').join('')}</span>` : ''}</button>`;
       }
       $('cal-grid').innerHTML = html;
       $('cal-grid').querySelectorAll('[data-day]').forEach(b => b.onclick = () => showDay(b.dataset.day));
@@ -387,7 +394,7 @@ import Base from '../layouts/Base.astro';
       const by = {}; ss.forEach(s => by[s.cat] = (by[s.cat] || 0) + s.minutes);
       const nice = new Date(k + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
       $('day-panel').innerHTML = `<h4>${nice}</h4>
-        <div class="dp-cols"><div><h5>Studied</h5>${Object.keys(by).length ? Object.entries(by).map(([c, m]) => `<p><i class="sw" style="background:${catOf(c).color}"></i>${esc(catOf(c).name)} <b>${fmtMin(m)}</b></p>`).join('') : '<p class="sub">Nothing logged.</p>'}${ss.filter(x => x.note).map(x => `<p class="sub dp-note">${esc(x.note)}, ${fmtMin(x.minutes)}</p>`).join('')}</div>
+        <div class="dp-cols"><div><h5>Studied</h5>${Object.keys(by).length ? Object.entries(by).map(([c, m]) => `<p><i class="sw" style="background:${catOf(c).color}"></i>${esc(catOf(c).name)} <b>${fmtMin(m)}</b></p>`).join('') : '<p class="sub">Nothing logged.</p>'}${ss.filter(x => x.note).map(x => `<p class="sub dp-note">${esc(x.note)}, ${fmtMin(x.minutes)}</p>`).join('')}${ss.filter(x => x.group).map(x => `<p class="dp-group">Group session, ${fmtMin(x.minutes)} with ${x.group} other${x.group === 1 ? '' : 's'}${x.end ? `, finished ${new Date(x.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>`).join('')}</div>
         <div><h5>Due</h5>${tt.length ? tt.map(t => `<p class="${t.done ? 'done' : ''}">${esc(t.text)}</p>`).join('') : '<p class="sub">Nothing due.</p>'}</div></div>`;
       $('day-panel').hidden = false;
     }
@@ -534,16 +541,31 @@ import Base from '../layouts/Base.astro';
         $('rs-line').innerHTML = 'The lamp is off, but you’re welcome to sit and study.';
       }
       $('rs-sub').dataset.company = company;
-      renderWho(list); renderWeek(); tick();
+      // how many people are studying alongside you right now (your timer uses this to mark group sessions)
+      const alongside = (seat || (key && live)) ? others.length + (live && !key ? 1 : 0) : 0;
+      window.__roomAlongside = () => alongside;
+      renderWho(list); renderWeek(); renderGroups(); tick();
     }
     function renderWho(list) {
       $('room-who').hidden = !list.length;
       const now = Date.now() + offset;
       $('who-list').innerHTML = list.map(p => `<li class="${p.id === seat ? 'me' : ''}"><b>${esc(p.id === seat ? (p.name ? p.name + ' (you)' : 'You') : (p.name || 'Someone'))}</b><span>${esc(p.task || p.act)}</span>${p.task ? `<em>${esc(p.act)}</em>` : ''}<time>${Math.max(1, Math.round((now - p.since) / 60000))} min</time></li>`).join('');
     }
+    function renderGroups() {
+      const g = data.groups || [];
+      $('room-groups').hidden = !g.length;
+      const tz = { timeZone: 'Europe/London' }, dk = t => new Intl.DateTimeFormat('en-CA', tz).format(new Date(t));
+      const hm = t => new Date(t).toLocaleTimeString('en-GB', { ...tz, hour: '2-digit', minute: '2-digit' });
+      const dayName = t => { const k = dk(t); return k === dk(Date.now()) ? 'Today' : k === dk(Date.now() - 864e5) ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { ...tz, weekday: 'short', day: 'numeric', month: 'short' }); };
+      $('rg-list').innerHTML = g.slice(0, 6).map(x => `<li><b>${dayName(x.start)}, ${hm(x.start)} to ${hm(x.end)}</b><span>${x.peak} people${x.host ? ', with Hridal' : ''}</span><em>${mins((x.end - x.start) / 60000)}</em></li>`).join('');
+    }
     function renderWeek() {
-      const w = data.week || {}; const days = [];
+      // Hridal (signed in) sees her week from the site, across her devices; everyone else sees their own sessions from this browser.
       const fmtKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d);
+      let w = data.week;
+      if (!w) { w = {}; try { (JSON.parse(localStorage.getItem('hridal.focus.sessions') || '[]') || []).forEach(x => { const k = fmtKey(new Date(x.end)); w[k] = (w[k] || 0) + (+x.minutes || 0); }); } catch (e) {} }
+      $('rw-title').textContent = data.week ? 'My week' : 'Your week';
+      const days = [];
       for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push({ k: fmtKey(d), label: d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Europe/London' }), m: w[fmtKey(d)] || 0 }); }
       const total = days.reduce((a, d) => a + d.m, 0), max = Math.max(60, ...days.map(d => d.m));
       $('room-week').hidden = total === 0;
@@ -588,10 +610,12 @@ import Base from '../layouts/Base.astro';
     };
     $('rb-edit').onclick = () => showSeated(true);
     $('rb-leave').onclick = () => { const id = seat; seat = null; if (logged && window.__focusApi) window.__focusApi.finish(); logged = false; remember(); showSeated(); call({ action: 'leave', id }); };
-    addEventListener('pagehide', () => { if (seat && navigator.sendBeacon) navigator.sendBeacon('/api/room', new Blob([JSON.stringify({ action: 'leave', id: seat })], { type: 'application/json' })); });
+    addEventListener('pagehide', e => { if (!e.persisted && seat && navigator.sendBeacon) navigator.sendBeacon('/api/room', new Blob([JSON.stringify({ action: 'leave', id: seat })], { type: 'application/json' })); });
+    addEventListener('pageshow', e => { if (e.persisted) poll(); });
 
-    // Keep in touch with the room while the page is open: a heartbeat if seated, otherwise a quiet check.
-    const poll = () => { if (document.hidden) return; seat ? call(seatBody()) : call(); };
+    // Keep in touch with the room while the page is open: a heartbeat if seated (even from a background tab,
+    // so switching tabs doesn't cost you your seat), otherwise a quiet check while you're looking.
+    const poll = () => { if (seat) call(seatBody()); else if (!document.hidden) call(); };
     setInterval(poll, 25000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     (seat ? call(seatBody()) : call()).catch(closed);

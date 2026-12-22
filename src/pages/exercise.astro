@@ -642,7 +642,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     $('gf-leave').onclick = () => { gymLeave(); GF.on = false; ls.set('hridal.gym.on', false); paintJoin(); };
     // keep in touch: everyone checks the floor every 15s; someone on the floor checks in every minute
     gcall(); setInterval(() => { if (!document.hidden) gcall(); }, 15000);
-    setInterval(() => { if (!document.hidden) gymBeat(); }, 60000);
+    setInterval(gymBeat, 60000); // keeps their spot even while the tab is in the background
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { gymBeat(); gcall(); } });
     setInterval(paintJoin, 1000);
 
