@@ -1,13 +1,18 @@
 ---
 export const prerender = false;
 import Base from '../layouts/Base.astro';
+import { canSeeLive } from '../lib/store';
+// Whether she's studying live is only for her friends; everyone else just gets the study room.
+const seesLive = await canSeeLive(Astro.request);
 ---
-<Base title="Study with me" description="Study with Hridal: see when she's studying and what on, take a seat in the room, and keep your own timer, calendar and to-do list.">
+<Base title="Study with me" description="Take a seat in the study room alongside others, and keep your own timer, calendar and to-do list.">
   <div class="tab-page focus">
     <section class="block stacked-full tool-page">
       <h2>Study with me</h2>
       <div>
-        <p class="lead-small">When I'm studying, the lamp in this room is on and you can see what I'm working on. Pull up a chair, pick what you're doing, and study alongside me and anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>
+        {seesLive
+          ? <p class="lead-small">When I'm studying, the lamp in this room is on and you can see what I'm working on. Pull up a chair, pick what you're doing, and study alongside me and anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>
+          : <p class="lead-small">Pull up a chair, pick what you're doing, and study alongside anyone else who's here. Below the room there's a desk of your own, with a timer, calendar and to-do list that save privately in your browser.</p>}
 
         <!-- The room -->
         <div class="room" id="room" data-live="false" data-tod="day">
@@ -538,8 +543,8 @@ import Base from '../layouts/Base.astro';
           : `I’m <b>${esc(doing(h.cat))}</b>`;
       } else {
         const friends = data.seesLive !== false;
-        $('rs-badge').textContent = friends ? 'Not studying right now' : 'Live for friends';
-        $('rs-line').innerHTML = friends ? 'The lamp is off, but you’re welcome to sit and study.' : 'My live sessions are just for friends, but you’re welcome to sit and study.';
+        $('rs-badge').textContent = friends ? 'Not studying right now' : 'The study room';
+        $('rs-line').innerHTML = friends ? 'The lamp is off, but you’re welcome to sit and study.' : 'Take a seat and study alongside whoever’s here.';
       }
       $('rs-sub').dataset.company = company;
       // how many people are studying alongside you right now (your timer uses this to mark group sessions)

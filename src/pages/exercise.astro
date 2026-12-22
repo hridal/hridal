@@ -2,9 +2,11 @@
 export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { plan, planRoutines } from '../data/gym-plan';
-import { isAdmin } from '../lib/store';
+import { isAdmin, canSeeLive } from '../lib/store';
 // Training notes are only for Hridal (they're about her own goals), so visitors' pages don't include them.
 const admin = await isAdmin(Astro.request);
+// Her live workout is only for her friends; everyone else gets the page without it (no mention of it either).
+const seesLive = admin || await canSeeLive(Astro.request);
 // Exercises offered in the tracker's "Add exercise" box. Anyone can type their own too.
 const library = [
   'Bench press', 'Incline dumbbell press', 'Dumbbell press', 'Push-up', 'Cable fly', 'Chest press machine',
@@ -17,15 +19,17 @@ const library = [
 ];
 const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
 ---
-<Base title="Exercise" description="See when Hridal is bouldering or in the gym and what she's doing, send a wave mid-workout, and track your own workouts.">
+<Base title="Exercise" description="Track your own workouts, save routines and train alongside others on the gym floor.">
   <div class="tab-page exercise">
     <section class="block stacked-full tool-page">
       <h2>Exercise</h2>
       <div>
-        <p class="lead-small">I boulder and lift. When I'm at the climbing wall or in the gym, my session shows up here as it happens and you can send a wave or a cheer. Below that there's a workout tracker you can use for your own sessions, which saves privately in your browser, and if you join the gym floor while you train, everyone here can see what you're doing and cheer you on too.</p>
+        {seesLive
+          ? <p class="lead-small">I boulder and lift. When I'm at the climbing wall or in the gym, my session shows up here as it happens and you can send a wave or a cheer. Below that there's a workout tracker you can use for your own sessions, which saves privately in your browser, and if you join the gym floor while you train, everyone here can see what you're doing and cheer you on too.</p>
+          : <p class="lead-small">I boulder and lift. There's a workout tracker below you can use for your own sessions, which saves privately in your browser, and if you join the gym floor while you train, everyone here can see what you're doing and cheer you on.</p>}
 
         <!-- What Hridal is doing now -->
-        <div class="ex-live" id="ex-live" data-state="off" aria-live="polite">
+        <div class="ex-live" id="ex-live" data-state="off" aria-live="polite" hidden={!seesLive}>
           <div class="xl-top">
             <p class="rs-badge"><i class="rs-dot"></i><span id="xl-badge">Checking…</span></p>
             <span class="xl-time" id="xl-time"></span>
@@ -342,10 +346,9 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         document.querySelectorAll('[data-react]').forEach(b => { const k = b.dataset.react, n = (data.reacts || {})[k] || 0;
           b.querySelector('b').textContent = n || ''; const mine = ls.get(`hridal.ex.r.${w.id}.${k}`, false); b.classList.toggle('on', mine); b.disabled = mine; });
       } else {
-        const friends = data.seesLive !== false;
-        $('xl-badge').textContent = friends ? 'Not training right now' : 'Live for friends';
-        $('xl-title').textContent = friends ? 'Nothing on right now' : 'My workouts show here for friends';
-        $('xl-sum').textContent = friends ? 'When I start a workout it’ll show up here, and you can send a wave or a cheer.' : 'You can still track your own workouts below and join the gym floor.';
+        $('xl-badge').textContent = 'Not training right now';
+        $('xl-title').textContent = 'Nothing on right now';
+        $('xl-sum').textContent = 'When I start a workout it’ll show up here, and you can send a wave or a cheer.';
         $('xl-body').innerHTML = '';
         $('xl-time').textContent = '';
       }
