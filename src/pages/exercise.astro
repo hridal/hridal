@@ -279,7 +279,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
             <span class="host-msg" id="xh-msg"></span>
           </form>
           <div class="xh-panel" id="xh-panel" hidden>
-            <label class="hp-share"><input type="checkbox" id="xh-share" /> Show my workouts live on this page</label>
+            <label class="hp-share"><input type="checkbox" id="xh-share" checked /> Show my workouts live to friends</label>
             <p class="vault-note" id="vault-note" aria-live="polite"></p>
             <button class="link-btn" type="button" id="xh-out">Sign out</button>
           </div>
@@ -342,9 +342,10 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         document.querySelectorAll('[data-react]').forEach(b => { const k = b.dataset.react, n = (data.reacts || {})[k] || 0;
           b.querySelector('b').textContent = n || ''; const mine = ls.get(`hridal.ex.r.${w.id}.${k}`, false); b.classList.toggle('on', mine); b.disabled = mine; });
       } else {
-        $('xl-badge').textContent = 'Not training right now';
-        $('xl-title').textContent = 'Nothing on right now';
-        $('xl-sum').textContent = 'When I start a workout it’ll show up here, and you can send a wave or a cheer.';
+        const friends = data.seesLive !== false;
+        $('xl-badge').textContent = friends ? 'Not training right now' : 'Live for friends';
+        $('xl-title').textContent = friends ? 'Nothing on right now' : 'My workouts show here for friends';
+        $('xl-sum').textContent = friends ? 'When I start a workout it’ll show up here, and you can send a wave or a cheer.' : 'You can still track your own workouts below and join the gym floor.';
         $('xl-body').innerHTML = '';
         $('xl-time').textContent = '';
       }
@@ -1049,7 +1050,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function hostUI() { const on = !!key; paintRoutines(); if (on) loadMain(); $('xh-open').hidden = true; $('xh-form').hidden = true; $('xh-panel').hidden = !on;
       $('xt-head').textContent = on ? 'My tracker' : 'Track your own workout'; liveNote(); if (data && data.enabled) paintRecent(); }
     function signOut(msg) { key = ''; hostUI(); $('xh-msg').textContent = msg || ''; }
-    $('xh-share').checked = ls.get('hridal.ex.live', false);
+    $('xh-share').checked = ls.get('hridal.ex.live', true);
     $('xh-share').onchange = () => { ls.set('hridal.ex.live', $('xh-share').checked); if (key) { if ($('xh-share').checked && cur) pushLive(); else call({ action: 'cancel' }, true); } liveNote(); };
     $('xh-open').onclick = () => { $('xh-form').hidden = false; $('xh-open').hidden = true; $('xh-pass').focus(); };
     $('xh-form').onsubmit = async e => {

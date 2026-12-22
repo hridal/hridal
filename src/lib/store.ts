@@ -42,6 +42,21 @@ export function sessionToken(req: Request) {
   const m = (req.headers.get('cookie') || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([a-f0-9]{64})(?:;|$)`));
   return m ? m[1] : '';
 }
+// Friends: Hridal gives each friend a private link (hridal.com/?friend=…). Opening it stores the friend's token in
+// a cookie on their browser, and only friends (and Hridal) can see when she's studying or training live.
+export const FRIEND_COOKIE = 'hf';
+export function friendToken(req: Request) {
+  const m = (req.headers.get('cookie') || '').match(new RegExp(`(?:^|;\\s*)${FRIEND_COOKIE}=([a-f0-9]{32})(?:;|$)`));
+  return m ? m[1] : '';
+}
+export async function isFriend(req: Request) {
+  const t = friendToken(req); if (!t || !storeReady) return false;
+  const [v] = await redis([['HEXISTS', 'friends', t]]);
+  return !!v;
+}
+/** Can this visitor see Hridal live? (Hridal herself, or a friend.) */
+export async function canSeeLive(req: Request) { return (await isAdmin(req)) || (await isFriend(req)); }
+
 export async function isAdmin(req: Request) {
   const t = sessionToken(req); if (!t || !storeReady) return false;
   const [v] = await redis([['GET', 'sess:' + t]]);

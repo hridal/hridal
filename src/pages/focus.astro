@@ -171,7 +171,7 @@ import Base from '../layouts/Base.astro';
             </div>
             <p class="t-status" id="t-status"></p>
             <div class="host-panel" id="host-panel" hidden>
-              <label class="hp-share"><input type="checkbox" id="hp-share" /> Show this session live in the room</label>
+              <label class="hp-share"><input type="checkbox" id="hp-share" checked /> Show this session live to friends</label>
               <input id="hp-task" maxlength="80" placeholder="What visitors see, e.g. Nanomaterials problem sheet" aria-label="What visitors see" />
               <p class="hp-msg" id="hp-msg"></p>
               <p class="vault-note" id="vault-note" aria-live="polite"></p>
@@ -537,8 +537,9 @@ import Base from '../layouts/Base.astro';
           ? `I’m on <b>${esc(h.task)}</b>${h.cat ? ` <span class="rs-cat" style="--c:${h.color}">${esc(h.cat)}</span>` : ''}`
           : `I’m <b>${esc(doing(h.cat))}</b>`;
       } else {
-        $('rs-badge').textContent = 'Not studying right now';
-        $('rs-line').innerHTML = 'The lamp is off, but you’re welcome to sit and study.';
+        const friends = data.seesLive !== false;
+        $('rs-badge').textContent = friends ? 'Not studying right now' : 'Live for friends';
+        $('rs-line').innerHTML = friends ? 'The lamp is off, but you’re welcome to sit and study.' : 'My live sessions are just for friends, but you’re welcome to sit and study.';
       }
       $('rs-sub').dataset.company = company;
       // how many people are studying alongside you right now (your timer uses this to mark group sessions)
@@ -649,7 +650,7 @@ import Base from '../layouts/Base.astro';
     const panel = $('host-panel');
     const share = () => $('hp-share').checked;
     $('hp-task').value = store.get('hridal.room.task', '');
-    $('hp-share').checked = store.get('hridal.room.live', '0') === '1';
+    $('hp-share').checked = store.get('hridal.room.live', '1') === '1';
     function hostUI() { const on = !!key; panel.hidden = !on; $('host-open').hidden = true; $('host-form').hidden = true; room.classList.toggle('is-host', on); }
     async function broadcast(type, detail) {
       if (!key) return;

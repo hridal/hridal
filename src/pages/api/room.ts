@@ -2,7 +2,7 @@
 // Hridal's own timer (once she has signed in) tells the room when she is
 // studying and what on. Visitors can take a seat; seats disappear a minute or so after they leave.
 import type { APIRoute } from 'astro';
-import { redis, storeReady, json, isAdmin, clean, visible } from '../../lib/store';
+import { canSeeLive, redis, storeReady, json, isAdmin, clean, visible } from '../../lib/store';
 
 export const prerender = false;
 
@@ -30,7 +30,8 @@ async function groups(now: number, n: number, live: boolean) {
   return { group: g && n >= 2 ? { start: g.start, people: n } : null, groups: past };
 }
 
-async function state(mine = false) {
+// mine: Hridal herself (her week); live: Hridal or a friend (can see her studying live)
+async function state(mine = false, live = mine) {
   const now = Date.now();
   const [, ids, host, days] = await redis([
     ['ZREMRANGEBYSCORE', 'room:people', 0, now - SEAT_TTL],
@@ -46,9 +47,10 @@ async function state(mine = false) {
   const week: Record<string, number> = {};
   for (let i = 0; i < (days || []).length; i += 2) week[days[i]] = Math.round(+days[i + 1]);
   const gs = await groups(now, (ids || []).length + (host ? 1 : 0), !!host);
+  if (!live) gs.groups = gs.groups.map((g: any) => ({ ...g, host: false }));
   return {
-    enabled: true, now, ...gs,
-    host: host ? JSON.parse(host) : null,
+    enabled: true, now, seesLive: live, ...gs,
+    host: live && host ? JSON.parse(host) : null,
     people: (ids || []).map((id: string, i: number) => ({ id, ...who(acts?.[i]) })),
     ...(mine ? { week } : {}),
   };
@@ -56,7 +58,7 @@ async function state(mine = false) {
 
 export const GET: APIRoute = async ({ request }) => {
   if (!storeReady) return json({ enabled: false });
-  try { return json(await state(await isAdmin(request))); } catch { return json({ enabled: false }, 503); }
+  try { const me = await isAdmin(request); return json(await state(me, me || await canSeeLive(request))); } catch { return json({ enabled: false }, 503); }
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -77,7 +79,7 @@ export const POST: APIRoute = async ({ request }) => {
         let since = Date.now(); try { if (mine && prev) since = +JSON.parse(prev).since || since; } catch {}
         await redis([['ZADD', 'room:people', Date.now(), id], ['HSET', 'room:acts', id, JSON.stringify({ act, name, task, since })]]);
       }
-      return json(await state(await isAdmin(request)));
+      { const me = await isAdmin(request); return json(await state(me, me || await canSeeLive(request))); }
     }
 
     // ---- Hridal ----

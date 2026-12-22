@@ -150,6 +150,14 @@ const jump = [
           <button class="link-btn" type="button" id="pk-add">Add a passkey on this device</button>
           <p class="secret-msg" id="pk-msg" aria-live="polite"></p>
         </div>
+        <div class="fr-box" id="fr-box">
+          <p class="pk-h">Friends who can see you live</p>
+          <p class="fr-sub">Only you and these friends can see when you’re studying or training live. Send each friend their own link. They open it once on their phone or laptop.</p>
+          <ul class="pk-list" id="fr-list"></ul>
+          <form class="fr-add" id="fr-add"><input id="fr-name" maxlength="30" placeholder="Friend’s name" aria-label="Friend’s name" /><button class="btn small" type="submit">Make a link</button></form>
+          <div class="fr-link" id="fr-link" hidden><input id="fr-url" readonly aria-label="Your friend’s link" /><button class="btn small solid" type="button" id="fr-copy">Copy</button></div>
+          <p class="secret-msg" id="fr-msg" aria-live="polite"></p>
+        </div>
         <div class="secret-row"><button class="btn small" type="button" id="secret-signout">Sign out</button><button class="link-btn" type="button" data-close>Close</button></div>
       </div>
     </dialog>
@@ -232,6 +240,39 @@ const jump = [
           msg.textContent = 'Added. From now on, signing in takes your password and then a passkey.'; paint(true);
         } catch (e: any) { msg.textContent = quiet(e) ? '' : /InvalidState|excluded/i.test(String(e?.name) + e?.message) ? 'This device already has a passkey.' : e.message; }
       };
+    </script>
+
+    <script is:inline>
+    // Friends who can see Hridal live: list, add (get a private link), remove.
+    (function () {
+      var $ = function (id) { return document.getElementById(id); }; if (!$('fr-box')) return;
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var when = function (t) { return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+      var linkFor = function (t) { return location.origin + '/?friend=' + t; };
+      function paint(list) {
+        $('fr-list').innerHTML = list.length ? list.map(function (f) { return '<li><span><b>' + esc(f.name) + '</b><em>' + (f.seen ? 'Link opened ' + when(f.seen) : 'Link not opened yet') + '</em></span><span class="fr-acts"><button class="link-btn" type="button" data-copy="' + f.token + '">Copy link</button><button class="link-btn" type="button" data-rm="' + f.token + '">Remove</button></span></li>'; }).join('') : '<li class="pk-none">No friends added yet, so nobody else can see you live.</li>';
+        $('fr-list').querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { copy(linkFor(b.dataset.copy)); }; });
+        $('fr-list').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () {
+          if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(function () { b.dataset.sure = ''; b.textContent = 'Remove'; }, 3000); return; }
+          post({ action: 'remove', token: b.dataset.rm }).then(function (j) { paint(j.friends || []); $('fr-msg').textContent = 'Removed. Their link no longer works.'; });
+        }; });
+      }
+      function post(body) { return fetch('/api/friends', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+      function copy(t) {
+        $('fr-link').hidden = false; $('fr-url').value = t;
+        var done = function () { $('fr-msg').textContent = 'Link copied. Send it to them.'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { $('fr-url').select(); $('fr-msg').textContent = 'Copy the link above.'; }); else { $('fr-url').select(); }
+      }
+      addEventListener('hridal:secret', function (e) {
+        if (!e.detail) return; $('fr-msg').textContent = ''; $('fr-link').hidden = true;
+        fetch('/api/friends', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.admin) paint(j.friends || []); });
+      });
+      $('fr-add').onsubmit = function (e) {
+        e.preventDefault(); var name = $('fr-name').value.trim(); if (!name) { $('fr-name').focus(); return; }
+        post({ action: 'add', name: name }).then(function (j) { if (j.error) { $('fr-msg').textContent = j.error; return; } $('fr-name').value = ''; paint(j.friends || []); copy(linkFor(j.token)); });
+      };
+      $('fr-copy').onclick = function () { copy($('fr-url').value); };
+    })();
     </script>
     <div class="ek-bar" id="ek-bar" hidden>
       <span class="ek-msg" id="ek-msg" aria-live="polite"></span>

@@ -1322,3 +1322,12 @@ section.block.home-story .story-title span { display: inline; font: inherit; let
 .cal-cell { position: relative; }
 .cal-grp, .cal-key .grp { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #5f8b84; box-shadow: 0 0 0 2px #fffaf6; }
 .cal-key .grp { position: static; display: inline-block; box-shadow: none; }
+
+/* Friends who can see Hridal live (signed-in box) */
+.fr-box { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.fr-sub { margin: 0; font: 13px/1.45 var(--sans); color: var(--muted); }
+.fr-acts { display: flex; gap: 12px; white-space: nowrap; flex-shrink: 0; }
+.fr-add, .fr-link { display: flex; gap: 8px; }
+.fr-add input, .fr-link input { flex: 1; min-width: 0; font: 14px var(--sans); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+.secret[open] { max-height: 92vh; overflow: auto; }
+.gf-friends, .rs-friends { margin: 6px 0 0; font: 13px var(--sans); color: var(--muted); }
