@@ -337,8 +337,8 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
         const s = sum(w);
         $('xl-badge').textContent = w.type === 'climb' ? 'Live at the climbing wall' : 'Live in the gym';
         $('xl-title').textContent = w.title || (w.type === 'climb' ? 'Bouldering' : 'Gym session');
-        $('xl-sum').textContent = s.line;
-        $('xl-body').innerHTML = bodyHTML(w);
+        $('xl-sum').textContent = key ? s.line : (w.type === 'climb' ? 'At the climbing wall right now.' : 'At the gym right now.');
+        $('xl-body').innerHTML = key ? bodyHTML(w) : '';
         document.querySelectorAll('[data-react]').forEach(b => { const k = b.dataset.react, n = (data.reacts || {})[k] || 0;
           b.querySelector('b').textContent = n || ''; const mine = ls.get(`hridal.ex.r.${w.id}.${k}`, false); b.classList.toggle('on', mine); b.disabled = mine; });
       } else {
@@ -553,7 +553,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
     function nowOf(w) {
       if (!w) return null;
       if (w.type === 'climb') { const c = w.climbs || [], sent = c.filter(x => x.result !== 'project'), top = sent.reduce((a, x) => Math.max(a, GR.indexOf(x.grade)), -1), l = c[c.length - 1];
-        return { rest: 0, move: 'climb', type: 'climb', title: w.title || 'Bouldering', station: 'wall', on: 'Bouldering', set: '', last: l ? `${l.grade} ${l.result === 'flash' ? 'flashed' : l.result === 'project' ? 'working on it' : 'sent'}` : 'Warming up', done: c.length ? `${sent.length} sent${top >= 0 ? `, top ${GR[top]}` : ''}` : '' }; }
+        return { rest: 0, move: 'climb', type: 'climb', title: w.title || 'Bouldering', station: 'wall', on: 'Bouldering', set: '', last: '', done: '' }; }
       const ex = w.exercises || []; const e = ex.find(x => x.sets.some(s => !s.done)) || ex[ex.length - 1];
       let sets = 0; ex.forEach(x => x.sets.forEach(s => { if (s.done) sets++; }));
       if (!e) return { rest: 0, move: 'warm', type: 'gym', title: w.title || 'Gym session', station: 'mats', on: 'Warming up', set: '', last: '', done: '' };
@@ -561,7 +561,7 @@ const grades = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9'
       const fmt = s => u === 'reps' ? (s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} reps`) : `${s.reps}${u === 's' ? 's' : ' min'}`;
       const mv = d.length >= e.sets.length && ex.indexOf(e) === ex.length - 1 ? 'stand' : GymMoves.moveFor(e.name);
       return { rest: +w.restUntil || 0, move: mv, type: 'gym', title: w.title || 'Gym session', station: GymMoves.M[mv].station, on: e.name.replace(/ \((seconds|minutes)\)/i, ''),
-        set: d.length < e.sets.length ? `Set ${d.length + 1} of ${e.sets.length}` : 'All sets done', last: ls_ && ls_.reps > 0 ? `Last set ${fmt(ls_)}` : '', done: sets ? `${sets} set${sets === 1 ? '' : 's'} done` : '' };
+        set: d.length < e.sets.length ? `Set ${d.length + 1} of ${e.sets.length}` : 'All sets done', last: '', done: '' };
     }
     async function gcall(body) {
       const opt = body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : { cache: 'no-store' };

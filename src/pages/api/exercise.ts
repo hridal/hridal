@@ -28,7 +28,14 @@ function tidy(w: any) {
   };
 }
 
-// Her past sessions (with their dates) only go to her; visitors just see what's live.
+// What visitors see of a live workout: what she's doing and which set she's on, never weights, reps or grades.
+const publicLive = (w: any) => w && {
+  id: w.id, type: w.type, title: w.title, startedAt: w.startedAt, restUntil: w.restUntil || 0,
+  exercises: (w.exercises || []).map((e: any) => ({ name: e.name, sets: (e.sets || []).map((x: any) => ({ done: !!x.done })) })),
+  climbs: [],
+};
+
+// Her workout details and past sessions only go to her; visitors just see that she's training.
 async function state(withHistory = false) {
   const [live, hist] = await redis([['GET', 'ex:live'], ['LRANGE', 'ex:history', 0, 59]]);
   const w = live ? JSON.parse(live) : null;
@@ -37,7 +44,7 @@ async function state(withHistory = false) {
     const res = await redis(REACTS.map(k => ['GET', `ex:react:${w.id}:${k}`]));
     REACTS.forEach((k, i) => reacts[k] = +(res[i] || 0));
   }
-  return { enabled: true, now: Date.now(), live: w, reacts, ...(withHistory ? { history: (hist || []).map((h: string) => JSON.parse(h)) } : {}) };
+  return { enabled: true, now: Date.now(), live: withHistory ? w : publicLive(w), reacts, ...(withHistory ? { history: (hist || []).map((h: string) => JSON.parse(h)) } : {}) };
 }
 
 export const GET: APIRoute = async ({ request }) => {

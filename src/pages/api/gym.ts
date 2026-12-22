@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       const spot = {
         name: visible(w.name, 20), type: w.type === 'climb' ? 'climb' : 'gym', title: visible(w.title, 40),
         station: STATIONS.includes(w.station) ? w.station : 'mats', move: /^[a-z0-9]{2,16}$/.test(String(w.move || '')) ? w.move : '',
-        on: visible(w.on, 50), set: clean(w.set, 30), last: clean(w.last, 30), done: clean(w.done, 40), since,
+        on: visible(w.on, 50), set: clean(w.set, 30), last: '', done: '', since, // weights, reps and totals stay private
         rest: Math.max(0, Math.min(+w.rest || 0, Date.now() + 15 * 60_000)),
       };
       await redis([['ZADD', 'gym:people', Date.now(), b.id], ['HSET', 'gym:who', b.id, JSON.stringify(spot)]]);
